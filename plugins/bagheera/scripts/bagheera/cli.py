@@ -247,23 +247,24 @@ def pre_tool_use(text: str, stdout: TextIO) -> int:
     if call.get("tool_name") == "AskUserQuestion":
         return waiting(text, stdout)
     tool = call.get("tool_name") or ""
-    check = "no-git-hook-bypass"
-    try:
-        if tool == "Bash":
-            command = (call.get("tool_input") or {}).get("command") or ""
-            why = checks.no_git_hook_bypass(command, cwd)
-            if why:
-                return _deny(stdout, f"{names.PLUGIN}:{check}: {why}{_RUN_IT_YOURSELF}")
-        check = "no-secrets-in-context"
-        why = checks.no_secrets_in_context(call, cwd)
+    given = call.get("tool_input")
+    command = (given.get("command") if isinstance(given, dict) else "") or ""
+    runs = [
+        ("no-git-hook-bypass", lambda: checks.no_git_hook_bypass(command, cwd)
+         if tool == "Bash" else "", _RUN_IT_YOURSELF),
+        ("no-secrets-in-context", lambda: checks.no_secrets_in_context(call, cwd), ""),
+        ("no-hidden-characters", lambda: checks.no_hidden_characters(call), ""),
+    ]
+    for check, run, advice in runs:
+        # Each Check on its own: one that raises is kept for doctor and lets the call run, but
+        # never keeps the Checks after it from denying it.
+        try:
+            why = run()
+        except Exception as e:
+            failure.record(os.environ.get("CLAUDE_PLUGIN_DATA", ""), check, tool, e)
+            continue
         if why:
-            return _deny(stdout, f"{names.PLUGIN}:{check}: {why}")
-        check = "no-hidden-characters"
-        why = checks.no_hidden_characters(call)
-        if why:
-            return _deny(stdout, f"{names.PLUGIN}:{check}: {why}")
-    except Exception as e:
-        failure.record(os.environ.get("CLAUDE_PLUGIN_DATA", ""), check, tool, e)
+            return _deny(stdout, f"{names.PLUGIN}:{check}: {why}{advice}")
     return 0
 
 

@@ -226,6 +226,15 @@ class PreToolUse(unittest.TestCase):
             with self.subTest(stdin=stdin):
                 self.assertEqual(pre_tool_use(self, stdin), want)
 
+    # A Check that raises leaves the Checks after it run: a bug in one never lets a Secret through
+    # another would stop (ADR checks).
+    def test_a_check_that_raises_leaves_the_others(self):
+        in_repo(self)
+        with mock.patch("bagheera.checks.no_git_hook_bypass", side_effect=KeyError("x")):
+            decision, reason = pre_tool_use(self, bash("cat .env"))
+        self.assertEqual(decision, "deny")
+        self.assertIn("bagheera:no-secrets-in-context: .env is an env file", reason)
+
     # A Check an old Config turns off still runs (PRD no-config).
     def test_checks_off(self):
         dir = in_repo(self)
