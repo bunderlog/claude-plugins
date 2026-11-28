@@ -7,7 +7,7 @@
 # one.
 set -u
 
-[ -n "${BALOO_SESSION_REVIEW:-}" ] && exit 0
+[ -n "${BUNDERLOG_SESSION_REVIEW:-}" ] && exit 0
 dir=${CLAUDE_PROJECT_DIR:-$PWD}
 root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
 own=${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}

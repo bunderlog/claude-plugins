@@ -99,7 +99,7 @@ edits to a file an ADR or PRD names, the share where it was read earlier in the 
 - In a repo with 300 ADRs of 80-character titles, the index ends by 8,000 characters with a line
   naming how many ADRs it left out and `.about/adr/`, a line for the PRDs and the terms it didn't
   reach, and the Inbox's count and the uncommitted files after it in full.
-- Run with `BALOO_SESSION_REVIEW` set, or in the home folder, session start prints nothing; run
+- Run with `BUNDERLOG_SESSION_REVIEW` set, or in the home folder, session start prints nothing; run
   with `CLAUDE_CODE_ENTRYPOINT=sdk-cli`, it prints the index.
 - In a repo whose `.about/adr/a.md`, titled `# A is decided`, names `src/pay/charge.go`, and whose
   `.about/prd/b.md` names `src/pay`, a Read of `src/pay/charge.go` gives in louie's Hook's added
@@ -124,5 +124,5 @@ edits to a file an ADR or PRD names, the share where it was read earlier in the 
   name it, in `.about/adr/` and `.about/prd/`; those 2 are named at the next Read, Edit or Write of
   a file one of them names, the same file too.
   → test: tests/louie/test_knowledge.py "Names.test_names_five_then_the_rest"
-- With `BALOO_SESSION_REVIEW` set, or in a repo with no `.about/`, the Hook names no ADR or PRD.
+- With `BUNDERLOG_SESSION_REVIEW` set, or in a repo with no `.about/`, the Hook names no ADR or PRD.
   → test: tests/louie/test_knowledge.py "Names.test_names_nothing_in_a_review_or_without_about"

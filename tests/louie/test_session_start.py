@@ -55,7 +55,7 @@ class SessionStart(unittest.TestCase):
     # settings, and only names the Guidelines.
     def test_in_session_review(self):
         dir = in_repo(self)
-        os.environ["BALOO_SESSION_REVIEW"] = "1"
+        os.environ["BUNDERLOG_SESSION_REVIEW"] = "1"
         write(os.path.join(os.environ["CLAUDE_CONFIG_DIR"], "settings.json"), ENABLE)
         code, out, _ = start(self)
         self.assertEqual(code, 0)
