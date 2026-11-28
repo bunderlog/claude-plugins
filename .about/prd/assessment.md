@@ -121,9 +121,10 @@ figures in it, so that decision can be about a part of any of them.
   and the word `zebra-umbrella`, ends: one record is appended to bagheera's data folder, holding
   neither string nor any prompt's text.
   → test: tests/bagheera/test_assess.py "test_a_record_holds_no_text_of_the_session"
-- The SessionEnd Hook reads the Transcript once, as before the feature, and counts nothing itself:
-  with a 50 MB Transcript, the record appears once the detached process ends, and the Hook's run
-  time differs from the release before by less than a tenth.
+- The SessionEnd Hook reads no Transcript and counts nothing itself, since Claude Code cancels it
+  if it still runs at the exit: with a 50 MB Transcript, the record appears once the detached
+  process ends, and the Hook returns before it reads the Transcript.
+  → test: tests/bagheera/test_cli.py "test_session_end_never_reads_the_transcript"
 - A headless session, a Session review's own session, and a session outside a repo add no record.
   → test: tests/bagheera/test_assess.py
   "test_no_count_in_a_headless_session_a_session_review_or_outside_a_repo"
