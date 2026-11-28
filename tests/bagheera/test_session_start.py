@@ -137,6 +137,28 @@ class PromptAfterUpdate(unittest.TestCase):
         self.assertEqual(os.path.realpath(os.path.join(data, names.PLUGIN)), PLUGIN)
         self.assertEqual(run("user-prompt-submit", stdin='{"session_id":"s1"}'), (0, "", ""))
 
+    # A session of an older version, beside one of a newer version, leaves the link at the newer
+    # one, and neither runs session start again at its prompts: each prompt used to point the
+    # link back at its own version and run session start again.
+    def test_two_versions_keep_the_link_still(self):
+        in_repo(self)
+        data = os.environ["CLAUDE_PLUGIN_DATA"]
+        link = os.path.join(data, names.PLUGIN)
+        newer = os.path.join(commands.testkit.tempdir(self), "bagheera")
+        write(os.path.join(newer, ".claude-plugin", "plugin.json"), '{"version": "999.0.0"}')
+        os.symlink(newer, link)  # the newer version's session started first
+        self.assertEqual(run("session-start", stdin='{"session_id":"old"}')[0], 0)
+        self.assertEqual(os.readlink(link), newer)
+        for _ in range(2):
+            self.assertEqual(run("user-prompt-submit", stdin='{"session_id":"old"}'), (0, "", ""))
+            self.assertEqual(os.readlink(link), newer)
+        # The newer version's folder gone, the older one's session points the link at its own.
+        os.remove(os.path.join(newer, ".claude-plugin", "plugin.json"))
+        os.rmdir(os.path.join(newer, ".claude-plugin"))
+        os.rmdir(newer)
+        run("session-start", stdin='{"session_id":"old2"}')
+        self.assertEqual(os.path.realpath(link), PLUGIN)
+
     # What session start tells and what the prompt tells reach Claude in one JSON: Claude Code
     # drops a Hook's output that holds two.
     def test_tells_in_one_answer(self):

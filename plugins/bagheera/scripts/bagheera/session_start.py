@@ -205,11 +205,12 @@ def run(session: str, stdout: TextIO, stderr: TextIO) -> int:
     root = repo.root(dir)
     data = os.environ.get("CLAUDE_PLUGIN_DATA", "")
     if data:
-        # The link tells a later prompt that this version's session start ran (see cli).
         try:
             binlink.point(data)
         except OSError:
             pass  # the Status line, which runs through it, says so
+        # The mark tells a later prompt that this version's session start ran (see cli).
+        binlink.mark_started(data, session)
         try:
             statusline.record(data, session, version.read())
         except OSError:

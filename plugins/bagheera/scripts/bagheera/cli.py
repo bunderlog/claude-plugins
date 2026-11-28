@@ -343,9 +343,8 @@ def user_prompt_submit(text: str, stdout: TextIO) -> int:
     came, such as from a Session review that ended after session start, and the session hasn't
     been told of yet, and once of a newer version installed for the project, which only a restart
     runs (ADR doctor). It says nothing else, and nothing in a Session review's session.
-    In a session the plugin was updated in, which no SessionStart Hook ran for, the link in the
-    plugin's data folder still points at the version before (see binlink): it runs this version's
-    session start first, which points it here, and says nothing of what fails there. What both
+    In a session the plugin was updated in, which no SessionStart Hook ran for this version (see
+    binlink), it runs this version's session start first, and says nothing of what fails there. What both
     tell goes in one JSON: Claude Code drops a Hook's output that holds two."""
     _not_waiting(text)
     if os.environ.get(review.ENV, ""):
@@ -357,7 +356,7 @@ def user_prompt_submit(text: str, stdout: TextIO) -> int:
     except hook.Mismatch:
         session = ""
     told = io.StringIO()
-    if data and os.path.realpath(os.path.join(data, names.PLUGIN)) != binlink.PLUGIN:
+    if data and not binlink.started(data, session):
         if session_start.run(session, told, io.StringIO()) != 0:
             told = io.StringIO()
     if prompt is not None and session:

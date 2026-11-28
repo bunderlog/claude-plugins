@@ -323,7 +323,7 @@ class SessionEnd(unittest.TestCase):
         out = ""
         deadline = time.time() + 5
         while "still running" not in out and time.time() < deadline:
-            code, out, _ = start(self)
+            code, out, _ = start(self, "s1")
             self.assertEqual(code, 0)
             time.sleep(0.05)
         self.assertIn("Session review of an earlier session is still running", out)

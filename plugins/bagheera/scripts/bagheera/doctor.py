@@ -60,7 +60,7 @@ def run(stdout: TextIO, stderr: TextIO) -> int:
         else:
             target = os.path.realpath(link)
             w.write(f"  link\t{link} -> {target}\n")
-            if target != binlink.PLUGIN:
+            if target != binlink.PLUGIN and not binlink.newer(target):
                 problems.append(
                     f"{link} points at {target}, not at this plugin, so the Status line runs "
                     "that one: the next session start points it here"

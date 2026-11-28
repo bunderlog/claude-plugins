@@ -282,6 +282,20 @@ class Doctor(unittest.TestCase):
             "that one: the next session start points it here\n", out
         )
 
+    # A link at a newer version's folder, which a session of that version pointed it at, is no
+    # problem: session start leaves it there.
+    def test_link_at_a_newer_version(self):
+        in_repo(self)
+        self.assertEqual(start(self)[0], 0)
+        link = os.path.join(os.environ["CLAUDE_PLUGIN_DATA"], names.PLUGIN)
+        newer = testkit.tempdir(self)
+        write(os.path.join(newer, ".claude-plugin", "plugin.json"), '{"version": "999.0.0"}')
+        os.remove(link)
+        os.symlink(newer, link)
+        _, out = doctor_run(self)
+        self.assertIn(link + " -> " + newer + "\n", out)
+        self.assertNotIn("not at this plugin", out)
+
     # Outside a repo, doctor says no Config is read, and shows the Checks a Hook runs on by
     # default.
     def test_outside_repo(self):

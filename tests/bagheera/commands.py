@@ -97,10 +97,12 @@ def run(*args: str, stdin: str = "") -> Tuple[int, str, str]:
     return code, stdout.getvalue(), stderr.getvalue()
 
 
-def start(test: unittest.TestCase) -> Tuple[int, str, str]:
-    """Runs session-start, and returns its exit code, what it tells Claude, its JSON's
-    additionalContext, and its stderr; it fails the test when it prints anything but that JSON."""
-    code, out, err = run("session-start")
+def start(test: unittest.TestCase, session: str = "") -> Tuple[int, str, str]:
+    """Runs session-start, of the session `session` where one is named, and returns its exit code,
+    what it tells Claude, its JSON's additionalContext, and its stderr; it fails the test when it
+    prints anything but that JSON."""
+    stdin = json.dumps({"session_id": session}) if session else ""
+    code, out, err = run("session-start", stdin=stdin)
     if not out:
         return code, "", err
     try:
