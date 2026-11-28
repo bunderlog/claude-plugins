@@ -56,6 +56,17 @@ class SessionStart(unittest.TestCase):
                 testkit.git(self.dir, "commit", "-q", "-m", "docs: inbox")
                 self.assertEqual(self.start(), "baloo:\n" + want if want else "")
 
+    # An Inbox that can't be read is left out, with nothing on stderr.
+    @unittest.skipIf(os.geteuid() == 0, "root reads any file")
+    def test_inbox_unreadable(self):
+        path = os.path.join(self.dir, INBOX)
+        write(path, "# Inbox\n\n## One\n")
+        testkit.git(self.dir, "add", INBOX)
+        testkit.git(self.dir, "commit", "-q", "-m", "docs: inbox")
+        os.chmod(path, 0)
+        self.addCleanup(os.chmod, path, 0o644)
+        self.assertNotIn("holds", self.start())
+
     # Session start names the files in .about/ with changes git hasn't committed, new ones too,
     # for the user to commit, but not the Proposals, and a headless session is shown nothing.
     def test_uncommitted_about(self):

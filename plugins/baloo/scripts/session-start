@@ -96,7 +96,7 @@ $index"
 fi
 
 inbox=$root/.about/inbox.md
-if [ -f "$inbox" ]; then
+if [ -f "$inbox" ] && [ -r "$inbox" ]; then
   # One item per `## ` heading outside a fenced code block; kept, where the line after its heading
   # ends ` · kept YYYY-MM-DD`.
   counts=$(awk '
@@ -108,8 +108,10 @@ if [ -f "$inbox" ]; then
       if ($0 ~ / · kept [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9][[:space:]]*$/) kept++
     }
     END { print n + 0, kept + 0 }
-  ' "$inbox")
+  ' "$inbox" 2>/dev/null)
   n=${counts% *} kept=${counts#* }
+  # Where awk failed, counts is empty, and a test of it as a number would print an error.
+  case $n$kept in ''|*[!0-9]*) n=0 kept=0 ;; esac
   if [ "$n" -gt 0 ]; then
     if [ "$n" -eq 1 ]; then items="1 item"; else items="$n items"; fi
     left=""
