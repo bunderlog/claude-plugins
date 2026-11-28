@@ -242,9 +242,8 @@ def user_prompt_submit(text: str, stdout: TextIO) -> int:
     """The UserPromptSubmit Hook's part: it tells Claude once of a newer version installed for the
     project, which only a restart runs. It says nothing else, and nothing in a Session review's
     session.
-    In a session the plugin was updated in, which no SessionStart Hook ran for, the link in the
-    plugin's data folder still points at the version before (see binlink): it runs this version's
-    session start first, which points it here, and says nothing of what fails there. What both
+    In a session the plugin was updated in, which no SessionStart Hook ran for this version (see
+    binlink), it runs this version's session start first, and says nothing of what fails there. What both
     tell goes in one JSON: Claude Code drops a Hook's output that holds two."""
     if os.environ.get(hook.REVIEW_ENV, ""):
         return 0
@@ -255,7 +254,7 @@ def user_prompt_submit(text: str, stdout: TextIO) -> int:
     except hook.Mismatch:
         session = ""
     told = io.StringIO()
-    if data and os.path.realpath(os.path.join(data, names.PLUGIN)) != binlink.PLUGIN:
+    if data and not binlink.started(data, session):
         if session_start.run(session, told, io.StringIO()) != 0:
             told = io.StringIO()
     if prompt is not None and session:

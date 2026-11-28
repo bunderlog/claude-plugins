@@ -68,11 +68,12 @@ def run(session: str, stdout: TextIO, stderr: TextIO) -> int:
     root = repo.root(dir)
     data = os.environ.get("CLAUDE_PLUGIN_DATA", "")
     if data:
-        # The link tells a later prompt that this version's session start ran (see cli).
+        # The mark tells a later prompt that this version's session start ran (see cli).
         try:
             binlink.point(data)
         except OSError:
-            pass  # a later prompt runs session start again
+            pass
+        binlink.mark_started(data, session)
     s = Start(dir, root, data, session)
     out = Lines()
     for part in PARTS:
