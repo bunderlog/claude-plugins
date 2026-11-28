@@ -650,7 +650,9 @@ def _refresh(folder: str, data: str) -> None:
     try:
         with open(mark, "w", encoding="utf-8") as f:
             f.write(str(time.time()))
-        subprocess.Popen([sys.executable, "-E", "-s", "-c", code, scripts, folder, data],
+        # -I, not -E -s: with -c Python puts the folder it starts in, the user's project, before
+        # the standard library, so a project's own json.py would run.
+        subprocess.Popen([sys.executable, "-I", "-c", code, scripts, folder, data],
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True)
     except OSError:

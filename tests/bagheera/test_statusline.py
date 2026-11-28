@@ -3,6 +3,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import time
 import unicodedata
 import unittest
@@ -391,6 +392,16 @@ class Work(unittest.TestCase):
             statusline.refresh_done("/w/shop", data)
             statusline._refresh("/w/shop", data)
             self.assertEqual(popen.call_count, 2)
+
+    def test_refresh_runs_no_code_of_the_folder_it_starts_in(self):
+        data, project = testkit.tempdir(self), testkit.tempdir(self)
+        ran = os.path.join(project, "ran")
+        with open(os.path.join(project, "json.py"), "w", encoding="utf-8") as f:
+            f.write(f"open({ran!r}, 'w').close()\n")
+        with mock.patch.object(statusline.subprocess, "Popen") as popen:
+            statusline._refresh(project, data)
+        subprocess.run(popen.call_args[0][0], cwd=project, check=True)
+        self.assertFalse(os.path.exists(ran))
 
     # They show grey one space after the branch, and stay when the details and the model go.
     def test_shown(self):
