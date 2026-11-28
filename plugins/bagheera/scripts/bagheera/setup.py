@@ -84,6 +84,11 @@ class _Layout:
     sentence: str
     hooks_path: str
 
+    def on(self, hooks_path: str) -> bool:
+        """Whether git runs the hooks in the committed folder with `hooks_path` as core.hooksPath:
+        the one the command sets, or the folder itself, which husky 8 sets (PRD project-setup)."""
+        return hooks_path.rstrip("/") in (self.hooks_path, self.folder)
+
 
 GITHOOKS = _Layout(
     ".githooks", "git config core.hooksPath .githooks",
@@ -171,7 +176,7 @@ def _hooks_off(root: str) -> str:
     knows, where this clone hasn't turned them on; "" otherwise (PRD visibility)."""
     for where in (GITHOOKS, HUSKY):
         if _git(root, "--no-optional-locks", "-C", root, "ls-files", "--", where.folder).strip():
-            return "" if _git_config(root, "core.hooksPath") == where.hooks_path else where.command
+            return "" if where.on(_git_config(root, "core.hooksPath")) else where.command
     return ""
 
 
@@ -409,7 +414,7 @@ def _hooks_on(root: str, where: _Layout, result: Result) -> None:
     """Turns the Git hooks in `where` on in the clone at `root` with the command the README gives,
     where its core.hooksPath is unset; one set to something else is the person's, and stays."""
     now = _git_config(root, "core.hooksPath")
-    if now == where.hooks_path:
+    if where.on(now):
         return
     if now:
         result.failed.append(
@@ -418,7 +423,7 @@ def _hooks_on(root: str, where: _Layout, result: Result) -> None:
         return
     args = where.command.split()
     error = _command(root, args, NPM_TIMEOUT if where is HUSKY else TIMEOUT)
-    if not error and _git_config(root, "core.hooksPath") != where.hooks_path:
+    if not error and not where.on(_git_config(root, "core.hooksPath")):
         error = (f"core.hooksPath isn't {where.hooks_path} after it, so husky didn't turn the Git "
                  "hooks on")
     _record(result, where.command, error)

@@ -325,6 +325,17 @@ class Setup(unittest.TestCase):
             self.assertTrue(os.access(self.path(os.path.join(".githooks", hook)), os.X_OK))
         self.assertEqual(setup.needs(self.dir), [])
 
+    # husky 8's core.hooksPath, its .husky/ folder itself, runs the committed hooks too, so they
+    # are on, and a run leaves it (PRD project-setup).
+    def test_husky_8(self):
+        write(self.path(".husky/pre-commit"), "npm test\n", 0o755)
+        testkit.git(self.dir, "add", ".husky")
+        testkit.git(self.dir, "config", "core.hooksPath", ".husky")
+        self.assertEqual(setup.needs(self.dir), [])
+        out = self.setup("--hathi")
+        self.assertNotIn("npm install", out.split("left:")[0])
+        self.assertEqual(testkit.git(self.dir, "config", "core.hooksPath").strip(), ".husky")
+
     # CLAUDE.md keeps its text, and gets one line importing .hathi.yml.
     def test_claude_md(self):
         write(self.path("CLAUDE.md"), "# CLAUDE.md\n\nRun make test.\n")
