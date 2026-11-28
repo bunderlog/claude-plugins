@@ -19,8 +19,7 @@ class SessionStart(unittest.TestCase):
         hook = json.loads(out)
         self.assertEqual(list(hook), ["hookSpecificOutput"])
 
-    # Session start creates no Config and writes no file under the repo, .git/ included, and an
-    # old Config changes nothing it says (PRD no-config).
+    # Session start writes no file under the repo, .git/ included (PRD no-config).
     def test_writes_nothing(self):
         dir = in_repo(self)
 
@@ -37,19 +36,13 @@ class SessionStart(unittest.TestCase):
         code, out, err = start(self)
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(tree(), before)
-        self.assertFalse(os.path.exists(os.path.join(dir, ".claude/baloo.yml")))
-        write(os.path.join(dir, ".claude/baloo.yml"), "nope: 1\nformat-on-edit: x\n")
-        self.assertNotIn("baloo.yml", start(self)[1])
 
     # Session start writes no Git hook, leaves Claude Code's commit attribution to the project's
-    # settings and the commit format to CLAUDE.md, and says nothing of either, whatever an old
-    # Config says (ADR git-hooks).
+    # settings and the commit format to CLAUDE.md, and says nothing of either (ADR git-hooks).
     def test_leaves_commits_alone(self):
         dir = in_repo(self)
         settings = os.path.join(dir, names.PROJECT_SETTINGS)
         write(settings, ENABLE)
-        write(os.path.join(dir, ".claude/baloo.yml"),
-              "git-hooks:\n  conventional-commits: true\n  no-ai-coauthor: true\n")
         code, out, err = start(self)
         self.assertEqual((code, err), (0, ""))
         for word in ["attribution", "commit message", "Git hook"]:
@@ -64,7 +57,6 @@ class SessionStart(unittest.TestCase):
         dir = in_repo(self)
         os.environ["BALOO_SESSION_REVIEW"] = "1"
         write(os.path.join(os.environ["CLAUDE_CONFIG_DIR"], "settings.json"), ENABLE)
-        write(os.path.join(dir, ".claude/baloo.yml"), "output-style: short-replies\nstatus-line: true\n")
         code, out, _ = start(self)
         self.assertEqual(code, 0)
         self.assertTrue(out.startswith("Guidelines, "), out)
@@ -77,14 +69,6 @@ class SessionStart(unittest.TestCase):
             os.path.lexists(os.path.join(os.environ["CLAUDE_PLUGIN_DATA"], names.PLUGIN))
         )
 
-    # An old Config that turns a Check off is said nothing of: the Check runs (PRD no-config).
-    def test_checks_off(self):
-        dir = in_repo(self)
-        write(os.path.join(dir, ".claude/baloo.yml"), "claude-hooks:\n  no-secrets-in-context: false\n")
-        code, out, _ = start(self)
-        self.assertEqual(code, 0)
-        self.assertNotIn("claude-hooks", out)
-
     # Outside a repo, such as in the home folder, session start writes nothing and says nothing.
     def test_outside_repo(self):
         commands.env(self)
@@ -94,14 +78,11 @@ class SessionStart(unittest.TestCase):
         self.assertEqual(os.listdir(dir), [])
 
     # Session start names each Guideline no Hook gives that fits the repo, after the rules for
-    # every task, whatever an old Config turns off (PRD no-config).
+    # every task (ADR guidelines).
     def test_guidelines(self):
         dir = in_repo(self)
         os.environ["SHELL"] = "/bin/bash"
         write(os.path.join(dir, "src", "a.py"), "x = 1\n")
-        write(
-            os.path.join(dir, ".claude/baloo.yml"), "guidelines:\n  design: false\n  principles: false\n"
-        )
         code, out, err = start(self)
         self.assertEqual((code, err), (0, ""))
         self.assertNotIn("In zsh:", out)
@@ -123,19 +104,6 @@ class SessionStart(unittest.TestCase):
         self.assertEqual(
             start(self)[1], "louie:\ncould not name the guidelines: CLAUDE_PLUGIN_ROOT is not set\n"
         )
-
-    # A setting an earlier Release had, such as stop-check, is not reported at session start: the
-    # Config works as without it, and doctor names it (ADR measurement).
-    def test_ignores_removed_settings(self):
-        dir = in_repo(self)
-        write(
-            os.path.join(dir, ".claude/baloo.yml"),
-            "stop-check: make\nclaude-hooks:\n  no-destructive-commands: true\n",
-        )
-        code, out, _ = start(self)
-        self.assertEqual(code, 0)
-        self.assertNotIn("stop-check", out)
-        self.assertNotIn("no-destructive-commands", out)
 
     # Session start points the link in the plugin's data folder at this version's plugin, which
     # tells a later prompt that it ran.

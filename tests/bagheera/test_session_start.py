@@ -19,8 +19,7 @@ class SessionStart(unittest.TestCase):
         hook = json.loads(out)
         self.assertEqual(list(hook), ["hookSpecificOutput"])
 
-    # Session start creates no Config and writes no file under the repo, .git/ included, and an
-    # old Config changes nothing it says (PRD no-config).
+    # Session start writes no file under the repo, .git/ included (PRD no-config).
     def test_writes_nothing(self):
         dir = in_repo(self)
 
@@ -37,9 +36,6 @@ class SessionStart(unittest.TestCase):
         code, out, err = start(self)
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(tree(), before)
-        self.assertFalse(os.path.exists(os.path.join(dir, names.OLD_CONFIG)))
-        write(os.path.join(dir, names.OLD_CONFIG), "nope: 1\nformat-on-edit: x\n")
-        self.assertNotIn("baloo.yml", start(self)[1])
 
     # Where no settings file sets an Output style or a Status line, session start has Claude offer,
     # once per clone, to add each to the person's own settings, and writes neither itself; a

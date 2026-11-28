@@ -50,10 +50,8 @@ class Doctor(unittest.TestCase):
 
     # doctor names each problem, first, with what fixes it, and fails; it changes nothing.
     def test_problems(self):
-        dir = in_repo(self)
+        in_repo(self)
         self.assertEqual(start(self)[0], 0)
-        config = os.path.join(dir, names.OLD_CONFIG)
-        write(config, "claude-hooks:\n  no-git-hook-bypass: false\n")
         link = os.path.join(os.environ["CLAUDE_PLUGIN_DATA"], names.PLUGIN)
         os.remove(link)
         code, out = doctor_run(self)
@@ -61,7 +59,6 @@ class Doctor(unittest.TestCase):
         for want in [
             "\nProblems:\n- ",
             "- " + link + " is missing, so the Status line runs nothing",
-            "- " + config + " is no longer read: baloo has no settings of its own, so remove it\n",
             "no-git-hook-bypass     on\n",
         ]:
             self.assertIn(want, out)

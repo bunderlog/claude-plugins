@@ -214,7 +214,6 @@ class Setup(unittest.TestCase):
         write(os.path.join(hooks, "pre-commit"), "#!/bin/sh\n# managed by baloo\nexit 0\n", 0o755)
         write(os.path.join(hooks, "pre-rebase.sample"), "#!/bin/sh\n")
         write(self.path(names.PROJECT_SETTINGS), '{"outputStyle": "baloo:short-replies"}')
-        write(self.path(names.OLD_CONFIG), "a: 1\n")
         local = self.path(names.LOCAL_SETTINGS)
         write(local, json.dumps({"statusLine": {
             "type": "command", "command": "/x/baloo status-line # managed by baloo"}}))
@@ -222,7 +221,6 @@ class Setup(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(hooks, "pre-commit")))
         self.assertTrue(os.path.exists(os.path.join(hooks, "pre-rebase.sample")))
         self.assertNotIn("outputStyle", self.settings())
-        self.assertFalse(os.path.exists(self.path(names.OLD_CONFIG)))
         self.assertEqual(json.loads(read(local)), {})
 
         own = {"statusLine": {"type": "command", "command": "my-line"}}

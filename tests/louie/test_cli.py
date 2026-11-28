@@ -151,10 +151,9 @@ def condense_project(test):
 
 
 class SessionEnd(unittest.TestCase):
-    # A format-on-edit key in an old Config runs nothing (PRD no-config).
+    # An edit runs no formatter: a project's own Hook does (ADR format-on-edit).
     def test_format_on_edit(self):
         dir = in_repo(self)
-        write(os.path.join(dir, ".claude/baloo.yml"), "format-on-edit: printf formatted >\n")
         path = os.path.join(dir, "src", "a.txt")
         write(path, "edited")
         stdin = json.dumps({"tool_name": "Edit", "tool_input": {"file_path": path}})
@@ -162,10 +161,9 @@ class SessionEnd(unittest.TestCase):
         self.assertEqual(read(path), "edited")
 
     # A Read or an edit of a file in the repo gives Claude the Guidelines whose subject it is, once
-    # a session, whatever an old Config turns off (PRD no-config); a Read gives no testing.
+    # a session; a Read gives no testing.
     def test_gives_guidelines(self):
         dir = in_repo(self)
-        write(os.path.join(dir, ".claude/baloo.yml"), "guidelines:\n  typescript: false\n")
 
         def call(tool, file):
             stdin = json.dumps({
@@ -219,8 +217,7 @@ class SessionEnd(unittest.TestCase):
     # A Bash command that failed, which Claude Code hands to PostToolUseFailure, gives Claude the
     # Guideline of its task in that Hook's answer.
     def test_gives_guidelines_by_command(self):
-        dir = in_repo(self)
-        write(os.path.join(dir, ".claude/baloo.yml"), "guidelines:\n  debugging: true\n")
+        in_repo(self)
         stdin = json.dumps({
             "session_id": "s1", "hook_event_name": "PostToolUseFailure", "tool_name": "Bash",
             "tool_input": {"command": "go test ./..."}, "error": "Exit code 1\nFAIL x",

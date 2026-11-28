@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import re
@@ -58,8 +59,7 @@ class StatusLine(unittest.TestCase):
                 code, out, err = run("status-line", stdin=stdin)
                 self.assertEqual((code, COLORS.sub("", out), err), (0, want, ""))
 
-    # The status-line command shows its default figures, whatever an old Config of the repo it is in
-    # sets (PRD no-config).
+    # The status-line command shows its default figures (PRD no-config).
     def test_bars(self):
         commands.env(self)
         dir = testkit.tempdir(self)
@@ -70,10 +70,8 @@ class StatusLine(unittest.TestCase):
             "rate_limits": {"five_hour": {"used_percentage": 55},
                             "seven_day": {"used_percentage": 81}},
         })
-        _, plain, _ = run("status-line", stdin=stdin)
-        write(os.path.join(dir, names.OLD_CONFIG), "status-line:\n  bars: [7d, context]\n")
         _, out, err = run("status-line", stdin=stdin)
-        self.assertEqual((out, err), (plain, ""))
+        self.assertEqual(err, "")
         self.assertIn("▤", COLORS.sub("", out))
 
 
@@ -210,7 +208,7 @@ class PreToolUse(unittest.TestCase):
              ("deny", "bagheera:no-secrets-in-context: .env" + env_file)),
             ('{"tool_name": "Read", "tool_input": {"file_path": "' + dir + '/.env"}}',
              ("deny", "bagheera:no-secrets-in-context: " + dir + "/.env" + env_file)),
-            ('{"tool_name": "Edit", "tool_input": {"file_path": "' + dir + '/.claude/baloo.yml"}}',
+            ('{"tool_name": "Edit", "tool_input": {"file_path": "' + dir + '/notes.yml"}}',
              ("", "")),
             (json.dumps({"tool_name": "Write", "tool_input": {
                 "file_path": dir + "/a.py", "content": "a" + chr(0x202E)}}),
@@ -234,17 +232,6 @@ class PreToolUse(unittest.TestCase):
             decision, reason = pre_tool_use(self, bash("cat .env"))
         self.assertEqual(decision, "deny")
         self.assertIn("bagheera:no-secrets-in-context: .env is an env file", reason)
-
-    # A Check an old Config turns off still runs (PRD no-config).
-    def test_checks_off(self):
-        dir = in_repo(self)
-        write(
-            os.path.join(dir, names.OLD_CONFIG),
-            "claude-hooks:\n  no-git-hook-bypass: false\n  no-secrets-in-context: false\n",
-        )
-        for command in ["git commit --no-verify", "cat .env"]:
-            with self.subTest(command=command):
-                self.assertEqual(pre_tool_use(self, bash(command))[0], "deny")
 
 
 def condense_project(test):
@@ -310,14 +297,12 @@ class Condense(unittest.TestCase):
 
 
 class SessionEnd(unittest.TestCase):
-    # A session that ends in a repo whose Config turns the Session review on starts one; a session
-    # start while it runs says so, and the prompt after it ends shows its Proposals, once; the
-    # user's decision is logged by review-decision. A headless session is shown none.
+    # A session that ends in a repo starts a Session review; a session start while it runs says so,
+    # and the prompt after it ends shows its Proposals, once; the user's decision is logged by
+    # review-decision. A headless session is shown none.
     def test_session_end(self):
         dir = in_repo(self)
         os.environ["CLAUDE_CODE_ENTRYPOINT"] = "cli"
-        config = os.path.join(dir, names.OLD_CONFIG)
-        write(config, "session-review: true\n")
         bin = testkit.tempdir(self)
         proposal = (
             "# Session review T\n\n## P1 · glossary · add · .about/glossary.md · Order\n\n"
@@ -371,14 +356,13 @@ class SessionEnd(unittest.TestCase):
         ]
         self.assertEqual(len(kept), 1)
 
-        # Its own end, and a Config that doesn't turn it on, start none.
-        for value in ["1", ""]:
-            with self.subTest(env=value):
+        # A Session review's own end starts none. A session start right after it can't tell, as
+        # the review's process may not have started yet, so the start itself is what's checked.
+        for value, started in [("1", False), ("", True)]:
+            with self.subTest(env=value), mock.patch("subprocess.Popen") as popen:
                 os.environ[review.ENV] = value
-                if not value:
-                    write(config, "session-review: false\n")
-                run("session-end", stdin=end)
-                self.assertNotIn("Session review", start(self)[1])
+                self.assertEqual(cli.session_end(end, io.StringIO()), 0)
+                self.assertEqual(popen.called, started)
 
     # The Hook returns without reading the Transcript (ADR session-review): Claude Code cancels a
     # SessionEnd Hook still running when it exits. A FIFO no one writes to blocks whoever reads it.
