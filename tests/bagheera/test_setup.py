@@ -311,6 +311,20 @@ class Setup(unittest.TestCase):
         self.assertIn("failed:\n  write .gitignore: Permission denied", out)
         self.assertIn("@.hathi.yml", read(self.path("CLAUDE.md")))
 
+    # Git hooks that aren't executable, which git skips, are a need, and a run makes them
+    # executable again (PRD setup).
+    def test_hooks_not_executable(self):
+        self.setup("--hathi")
+        write(self.path(setup.ADR), "# x\n")
+        for hook in HOOKS:
+            os.chmod(self.path(os.path.join(".githooks", hook)), 0o644)
+        self.assertEqual(setup.needs(self.dir), [
+            "the Git hooks in .githooks/ aren't executable, so git skips them"])
+        self.setup()
+        for hook in HOOKS:
+            self.assertTrue(os.access(self.path(os.path.join(".githooks", hook)), os.X_OK))
+        self.assertEqual(setup.needs(self.dir), [])
+
     # CLAUDE.md keeps its text, and gets one line importing .hathi.yml.
     def test_claude_md(self):
         write(self.path("CLAUDE.md"), "# CLAUDE.md\n\nRun make test.\n")

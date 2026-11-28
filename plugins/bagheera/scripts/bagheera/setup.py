@@ -235,8 +235,12 @@ def _items(root: str) -> List[_Item]:
     if where is None:
         out.append(_Item("Git hooks setup can read", False))
     elif has_hathi:
-        hooks_ok = all(_runs_hathi(_read(os.path.join(root, where.folder, h)), h) for h in HOOKS)
-        out.append(_Item(f"the Git hooks in {where.folder}/ running hathi", hooks_ok))
+        paths = {h: os.path.join(root, where.folder, h) for h in HOOKS}
+        runs = all(_runs_hathi(_read(p), h) for h, p in paths.items())
+        hooks_ok = runs and all(os.access(p, os.X_OK) for p in paths.values())
+        out.append(_Item(f"the Git hooks in {where.folder}/ running hathi", hooks_ok,
+                         f"the Git hooks in {where.folder}/ aren't executable, so git skips them"
+                         if runs else ""))
     else:
         hooks_ok = bool(SECRETS_TOOL.search(_read(os.path.join(root, where.folder, "pre-commit"))))
         out.append(_Item(f"a pre-commit hook in {where.folder}/ that checks for Secrets",
@@ -298,7 +302,8 @@ def run(root: str, add_hathi: Optional[bool]) -> Result:
         if text is None:
             if os.path.lexists(path):
                 writes[rel] = None
-        elif text != _read(path) or not os.path.exists(path):
+        elif (text != _read(path) or not os.path.exists(path)
+              or (mode and not os.access(path, os.X_OK))):
             writes[rel] = text
             if mode:
                 modes[rel] = mode
