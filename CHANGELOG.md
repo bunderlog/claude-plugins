@@ -2,6 +2,14 @@
 
 The marketplace's Releases, newest first.
 
+## 0.79.0 — 2026-11-28
+
+### bagheera
+
+#### Features
+
+- bagheera: set a project up with hathi on a machine without mise (607bc5d)
+
 ## 0.78.1 — 2026-11-28
 
 ### bagheera
