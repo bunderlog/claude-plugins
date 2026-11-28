@@ -287,6 +287,27 @@ class Mask(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(condense.mask(text), want)
 
+    # Base64 has `/`, `+` and `=` among its characters: an AWS secret key, a session token or a
+    # key's body is masked as a whole, where a `/` would cut it into runs too short to mask. A
+    # path, a URL or a branch name, which mixes in `-`, `_` or `.`, or has no capital, stays.
+    def test_masks_base64_with_slashes(self):
+        aws = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+        for text, want in [
+            ("AWS_SECRET_ACCESS_KEY=" + aws, "AWS_SECRET_ACCESS_KEY=*****"),
+            ('"SecretAccessKey": "' + aws + 'abc"', '"SecretAccessKey": "*****"'),
+            ("token " + "IQoJb3JpZ2luX2Vj/" * 4 + "Ab+c==", "token *****"),
+            ("/home/cgs/personal/bunderlog/claude-plugins/tmp1000", None),
+            ("origin/feature/ABC-12-add-the-thing", None),
+            ("github.com/bunderlog/claude-plugins/pull/123/files", None),
+        ]:
+            with self.subTest(text=text):
+                self.assertEqual(condense.mask(text), want or text)
+
+    # An OpenPGP key's block ends its header with BLOCK: it is masked whole as any private key.
+    def test_masks_a_pgp_private_key_block(self):
+        block = "-----BEGIN PGP " + "PRIVATE KEY BLOCK-----\n\nlQOYBF\nxyz\n-----END PGP PRIVATE KEY BLOCK-----"
+        self.assertEqual(condense.mask("a\n" + block + "\nb"), "a\n*****\nb")
+
     # A private key's block with no end runs to the end of the text, its last newline too.
     def test_masks_a_private_key_without_its_end(self):
         self.assertEqual(

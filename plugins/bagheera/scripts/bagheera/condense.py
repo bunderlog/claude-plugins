@@ -517,12 +517,19 @@ def _gist(e: Event, most: int) -> str:
     return code + ": " + tail
 
 
+# OpenPGP's header ends in BLOCK: `-----BEGIN PGP PRIVATE KEY BLOCK-----`.
 _PRIVATE_KEY = re.compile(
-    r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(-----END [A-Z ]*KEY-----|\Z)", re.S
+    r"-----BEGIN [A-Z ]*PRIVATE KEY( BLOCK)?-----.*?(-----END [A-Z ]*KEY( BLOCK)?-----|\Z)", re.S
 )
 # A long run of the characters a token is made of: an API key, a JWT's part.
 _TOKEN = re.compile(r"[A-Za-z0-9_+-]{32,}")
+# A whole run of base64, its `/` and `+` within and `=` at its end: an AWS secret key, a session
+# token, a key's body. `/` would cut it into runs _TOKEN finds too short. Bounded by anything a
+# path, a URL or a branch name mixes in (`-`, `_`, `.`), so none of those matches.
+_BASE64 = re.compile(r"(?<![\w+/.-])[A-Za-z0-9+/]{32,}={0,2}(?![\w+/=.-])")
 _LETTER = re.compile(r"[A-Za-z]")
+_UPPER = re.compile(r"[A-Z]")
+_LOWER = re.compile(r"[a-z]")
 _DIGIT = re.compile(r"[0-9]")
 _HEX = re.compile(r"[0-9a-fA-F-]+")
 
@@ -534,6 +541,16 @@ def mask(text: str) -> str:
     stars = "*****"
     text = _PRIVATE_KEY.sub(lambda _: stars, text)
     text = checks.mask_secrets(text, stars)
+
+    # Random base64 has capitals, small letters and digits all together; a path of letters and
+    # digits alone rarely does, and an absolute one starts with `/`.
+    def base64(m: "re.Match[str]") -> str:
+        s = m.group()
+        if s[0] != "/" and _UPPER.search(s) and _LOWER.search(s) and _DIGIT.search(s):
+            return stars
+        return s
+
+    text = _BASE64.sub(base64, text)
 
     def token(m: "re.Match[str]") -> str:
         s = m.group()
