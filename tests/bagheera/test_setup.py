@@ -349,6 +349,17 @@ class Setup(unittest.TestCase):
         self.assertEqual(self.calls("npm"), [])
         self.assertNotIn("npm install", out)
 
+    # A core.hooksPath naming the committed folder by its absolute path runs its hooks too, so
+    # they are on, and a run leaves it (PRD project-setup).
+    def test_hooks_path_absolute(self):
+        self.setup("--hathi")
+        testkit.git(self.dir, "add", ".githooks")
+        absolute = os.path.join(self.dir, ".githooks")
+        testkit.git(self.dir, "config", "core.hooksPath", absolute)
+        self.assertNotIn("its Git hooks are off in this clone", setup.needs(self.dir))
+        self.setup("--hathi")
+        self.assertEqual(testkit.git(self.dir, "config", "core.hooksPath").strip(), absolute)
+
     # CLAUDE.md keeps its text, and gets one line importing .hathi.yml.
     def test_claude_md(self):
         write(self.path("CLAUDE.md"), "# CLAUDE.md\n\nRun make test.\n")
