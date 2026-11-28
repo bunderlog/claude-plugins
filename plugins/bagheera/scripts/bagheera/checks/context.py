@@ -232,6 +232,9 @@ def _secret_file(path: str, dir: str) -> str:
     counts as unmarked."""
     if not path:
         return ""
+    words = _braces(path)
+    if len(words) > 1:
+        return next((w for w in (_secret_file(a, dir) for a in words) if w), "")
     p = path
     if _HOME.search(p):
         home = os.path.expanduser("~")
@@ -255,6 +258,43 @@ def _secret_file(path: str, dir: str) -> str:
         if why:
             return why
     return ""
+
+
+# The most words a brace expansion is taken to make: enough for any a person writes, and a bound
+# on one written to make the Hook outlast its timeout.
+_BRACES_MAX = 64
+
+
+def _braces(word: str) -> List[str]:
+    """The words the shell's brace expansion makes of `word`, as a Grep's glob does too:
+    `.env{,.example}` is `.env` and `.env.example`. A group with no comma, as `${HOME}`, and one
+    after a `$` stay as they are."""
+    for i, c in enumerate(word):
+        if c != "{" or word[i - 1 : i] == "$":
+            continue
+        depth, parts, start = 0, [], i + 1
+        for j in range(i, len(word)):
+            if word[j] == "{":
+                depth += 1
+            elif word[j] == "}":
+                depth -= 1
+                if not depth:
+                    break
+            elif word[j] == "," and depth == 1:
+                parts.append(word[start:j])
+                start = j + 1
+        else:
+            return [word]
+        if not parts:
+            continue
+        parts.append(word[start:j])
+        found: List[str] = []
+        for part in parts:
+            found += _braces(word[:i] + part + word[j + 1 :])
+            if len(found) >= _BRACES_MAX:
+                return found[:_BRACES_MAX]
+        return found
+    return [word]
 
 
 def _secret_path(path: str, p: str, dir: str) -> str:

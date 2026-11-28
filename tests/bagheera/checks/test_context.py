@@ -100,6 +100,9 @@ class NoSecretsInContext(unittest.TestCase):
             "for TOKEN in a b; do read TOKEN; echo $TOKEN; done": "echo $TOKEN prints a secret",
             'for f in .env .env.example; do echo "== $f"; cat "$f"; done': ".env is an env file",
             "for k in id_rsa id_ed25519; do cat ~/.ssh/$k; done": "~/.ssh/id_rsa holds a private key",
+            "cat {.env,.env.example}": ".env is an env file",
+            "head -5 .env{,.example}": ".env is an env file",
+            "cat ~/.ssh/{config,id_rsa}": "~/.ssh/id_rsa holds a private key",
             "echo $OPENAI_API_KEY": "echo $OPENAI_API_KEY prints a secret",
             'echo "${GH_TOKEN:-none}"': "echo $GH_TOKEN prints a secret",
             'echo "${X:+$GH_TOKEN}"': "echo $GH_TOKEN prints a secret",
@@ -156,6 +159,8 @@ class NoSecretsInContext(unittest.TestCase):
             "rg 'x.env' src",
             """jq -r --arg p "$p" 'select(.key|startswith($p+"-")) | .key' usage.jsonl""",
             "cat .env.example",
+            "cat .env.{example,sample}",
+            "cat {README,CHANGELOG}.md",
             "cat public.env",
             "cat p*",
             "cat *",
@@ -193,6 +198,7 @@ class NoSecretsInContext(unittest.TestCase):
             ({"tool_name": "Read", "tool_input": {"file_path": "/srv/app/.env"}}, "/srv/app/.env is an env file"),
             ({"tool_name": "Read", "tool_input": {"file_path": ".env"}}, ".env is an env file"),
             ({"tool_name": "Grep", "tool_input": {"pattern": "x", "glob": "*.pem"}}, "*.pem holds a private key"),
+            ({"tool_name": "Grep", "tool_input": {"pattern": "x", "glob": "{.env,README.md}"}}, ".env is an env file"),
             (
                 {"tool_name": "Grep", "tool_input": {"pattern": "x", "path": "~/.aws/credentials"}},
                 "~/.aws/credentials holds secrets",
@@ -205,6 +211,7 @@ class NoSecretsInContext(unittest.TestCase):
             {"tool_name": "Read", "tool_input": {"file_path": "public.env"}},
             {"tool_name": "Read", "tool_input": {"file_path": "id_rsa.pub"}},
             {"tool_name": "Grep", "tool_input": {"pattern": ".env", "path": "src"}},
+            {"tool_name": "Grep", "tool_input": {"pattern": "x", "glob": "*.{ts,vue}"}},
         ]:
             with self.subTest(call=given):
                 self.assertEqual(no_secrets_in_context(given, self.dir), "")
