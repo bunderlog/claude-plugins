@@ -1,8 +1,13 @@
+import hashlib
+import io
 import json
 import os
+import platform
 import subprocess
+import tarfile
 import time
 import unittest
+from unittest import mock
 
 from bagheera import names, setup, version
 from tests import testkit
@@ -48,12 +53,47 @@ class Setup(unittest.TestCase):
         self.stand_in("mise", "exit 1")
         self.stand_in("npm", NPM_OK)
         os.environ["PATH"] = self.bin + os.pathsep + "/usr/bin:/bin"
+        # A home of the test's own, and hathi's Releases out of reach, so no test writes the
+        # person's ~/.local/bin or reaches GitHub; release() puts a stand-in Release there.
+        os.environ["HOME"] = testkit.tempdir(self)
+        self.releases = testkit.tempdir(self)
+        patcher = mock.patch.object(setup, "RELEASE", "file://" + self.releases + "/latest.json")
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def stand_in(self, name, then="exit 0"):
         """Puts a stand-in `name` on the PATH, which records each run for `calls`; `then` is the
         sh it runs after."""
         log = os.path.join(self.logs, name)
         write(os.path.join(self.bin, name), STAND_IN.format(log=log, then=then), 0o755)
+
+    def release(self, sums=None, system=None):
+        """Serves a stand-in for hathi's latest GitHub Release, v1.4.0, with an archive for
+        `system`, by default this machine's, holding a hathi of that version, and `sums` as its
+        SHA256SUMS, by default the archive's own."""
+        binary = FAKE_HATHI.replace("echo 1.2.0", "echo 1.4.0").encode()
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+            info = tarfile.TarInfo("hathi")
+            info.size, info.mode = len(binary), 0o755
+            tar.addfile(info, io.BytesIO(binary))
+        system = system or (setup.SYSTEMS[platform.system()] + "_"
+                            + setup.ARCHES[platform.machine().lower()])
+        name = f"hathi_1.4.0_{system}.tar.gz"
+        archive = buf.getvalue()
+        if sums is None:
+            sums = f"{hashlib.sha256(archive).hexdigest()}  {name}\n"
+        with open(os.path.join(self.releases, name), "wb") as f:
+            f.write(archive)
+        write(os.path.join(self.releases, "SHA256SUMS"), sums)
+        write(os.path.join(self.releases, "latest.json"), json.dumps({
+            "tag_name": "v1.4.0",
+            "assets": [{"name": n, "browser_download_url": f"file://{self.releases}/{n}"}
+                       for n in [name, "SHA256SUMS"]],
+        }))
+
+    def local_bin(self):
+        return os.path.join(os.environ["HOME"], ".local", "bin")
 
     def calls(self, name):
         """Each run of the stand-in `name` so far: the folder it ran in and its arguments."""
@@ -232,8 +272,7 @@ class Setup(unittest.TestCase):
         before = tree(self.dir)
         os.environ["PATH"] = "/usr/bin:/bin"
         for files, args, why in [
-            ({}, ["--hathi"], "mise isn't on the PATH to install it: install mise first "
-             "(curl https://mise.run | sh)"),
+            ({}, ["--hathi"], "install hathi from https://github.com/bunderlog/hathi/releases"),
             ({"package.json": '{"husky": {"hooks": {"pre-commit": "npm test"}}}'}, ["--hathi"],
              "husky's hooks in package.json"),
             ({"lefthook.yml": "pre-commit:\n"}, ["--no-hathi"], "lefthook.yml"),
@@ -368,6 +407,76 @@ class Setup(unittest.TestCase):
         self.assertEqual((code, out), (1, ""))
         self.assertIn("put mise's shims on the PATH of every shell", err)
         self.assertIn("bash -c 'command -v hathi'", err)
+        self.assertEqual(tree(self.dir), before)
+
+    # With neither hathi nor mise on the PATH, it puts the hathi of the latest Release, checked
+    # against its SHA256SUMS, in ~/.local/bin, made where it is missing, and pins that version in
+    # mise.toml, running no mise (PRD setup).
+    def test_downloads_hathi(self):
+        os.remove(os.path.join(self.bin, "hathi"))
+        os.remove(os.path.join(self.bin, "mise"))
+        os.environ["PATH"] = self.local_bin() + os.pathsep + os.environ["PATH"]
+        self.release()
+        write(self.path("mise.toml"), "[tools]\n")
+        self.setup("--hathi")
+        hathi = os.path.join(self.local_bin(), "hathi")
+        self.assertTrue(os.access(hathi, os.X_OK))
+        self.assertIn("echo 1.4.0", read(hathi))
+        self.assertIn('"github:bunderlog/hathi" = "1.4.0"', read(self.path("mise.toml")))
+        self.assertEqual(self.calls("mise"), [])
+
+    # With SHA256SUMS that doesn't match the archive or lacks it, no archive for the machine, or
+    # the Release out of reach, it stops naming hathi's Releases page, writes nothing in the repo,
+    # and leaves the older hathi in ~/.local/bin as it was (PRD setup).
+    def test_download_stops(self):
+        os.remove(os.path.join(self.bin, "hathi"))
+        os.remove(os.path.join(self.bin, "mise"))
+        os.environ["PATH"] = self.local_bin() + os.pathsep + os.environ["PATH"]
+        old = FAKE_HATHI.replace("echo 1.2.0", "echo 1.1.0")
+        hathi = os.path.join(self.local_bin(), "hathi")
+        write(hathi, old, 0o755)
+        write(self.path("README.md"), "# App\n")
+        before = tree(self.dir)
+        mine = (f"hathi_1.4.0_{setup.SYSTEMS[platform.system()]}_"
+                f"{setup.ARCHES[platform.machine().lower()]}.tar.gz")
+        for why, serve in [
+            ("doesn't match", lambda: self.release(sums="0" * 64 + "  " + mine + "\n")),
+            ("doesn't match", lambda: self.release(sums="")),
+            ("no archive for", lambda: self.release(system="plan9_mips")),
+            ("can't be read", lambda: os.remove(os.path.join(self.releases, "latest.json"))),
+        ]:
+            with self.subTest(why=why):
+                serve()
+                code, out, err = run("setup", "--hathi")
+                self.assertEqual((code, out), (1, ""))
+                self.assertIn(why, err)
+                self.assertIn("install hathi from https://github.com/bunderlog/hathi/releases",
+                              err)
+                self.assertEqual(tree(self.dir), before)
+                self.assertEqual(read(hathi), old)
+                self.assertEqual(sorted(os.listdir(self.local_bin())), ["hathi"])
+
+    # With the download done but ~/.local/bin not on the PATH, it stops naming it and how to check
+    # it; with an older hathi first on the PATH, it stops naming that one's path and version.
+    # Either way it writes nothing in the repo (PRD setup).
+    def test_downloaded_not_usable(self):
+        os.remove(os.path.join(self.bin, "hathi"))
+        os.remove(os.path.join(self.bin, "mise"))
+        self.release()
+        write(self.path("README.md"), "# App\n")
+        before = tree(self.dir)
+        code, out, err = run("setup", "--hathi")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("put ~/.local/bin on the PATH of every shell", err)
+        self.assertIn("bash -c 'command -v hathi'", err)
+        self.assertEqual(tree(self.dir), before)
+
+        older = os.path.join(self.bin, "hathi")
+        write(older, FAKE_HATHI.replace("echo 1.2.0", "echo 1.1.0"), 0o755)
+        os.environ["PATH"] += os.pathsep + self.local_bin()
+        code, out, err = run("setup", "--hathi")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn(f"hathi 1.1.0 is older than 1.2.0, at {older}, which comes first", err)
         self.assertEqual(tree(self.dir), before)
 
     # It sets core.hooksPath where it is unset; a clone with a core.hooksPath of its own keeps

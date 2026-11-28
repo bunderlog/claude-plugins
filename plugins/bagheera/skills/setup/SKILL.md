@@ -1,12 +1,13 @@
 ---
 name: setup
-description: Set the current repo up for bunderlog's plugins in one step, and complete the machine's other projects that lack an item — when the user asks to set a project up, turn baloo and louie on in it, or when session start or doctor says a repo isn't set up. Writes the committed Setup (settings, CLAUDE.md, Git hooks running hathi, .gitignore, the ADR), removes what an earlier baloo left, installs hathi with mise, installs or updates the plugins the repo turns on, and turns the clone's Git hooks on; the user reads each diff and commits. Not for installing mise, or for starting a repo that isn't set up at all from another project's session.
+description: Set the current repo up for bunderlog's plugins in one step, and complete the machine's other projects that lack an item — when the user asks to set a project up, turn baloo and louie on in it, or when session start or doctor says a repo isn't set up. Writes the committed Setup (settings, CLAUDE.md, Git hooks running hathi, .gitignore, the ADR), removes what an earlier baloo left, installs hathi (with mise where it is there, else from its GitHub Release), installs or updates the plugins the repo turns on, and turns the clone's Git hooks on; the user reads each diff and commits. Not for starting a repo that isn't set up at all from another project's session.
 ---
 
 # Setup
 
-The plugin's script does everything mechanical: it writes the files, installs `hathi` with mise
-where it is missing or old, installs or updates the plugins the repo turns on, and turns this
+The plugin's script does everything mechanical: it writes the files, installs `hathi` where it
+is missing or old (with mise where mise is on the `PATH`, else from `hathi`'s GitHub Release into
+`~/.local/bin`), installs or updates the plugins the repo turns on, and turns this
 clone's Git hooks on, its only change to git's config being `core.hooksPath`. You ask one
 question, write the ADR, and report. Commit nothing: that is the user's. After this repo, you
 offer the machine's other projects that need what a run does, and do the same in each the user
@@ -21,10 +22,10 @@ picks.
    `python3 -E -s '${CLAUDE_PLUGIN_ROOT}/scripts/run.py' setup --hathi` on yes, `--no-hathi` on
    no, and no flag where `.hathi.yml` is there.
 3. Exit 1 with nothing on stdout means it wrote nothing; its `bagheera setup:` line on stderr
-   says why and what the user does, such as installing `hathi` with mise. Where it names a
-   command for the user, such as mise's installer or the link to mise's shims, offer it to them
-   at once, to run as `! <command>` in the prompt, and run setup again once they have; installing
-   mise stays theirs. Otherwise keep that line for the report, skip the ADR, and go on: the
+   says why and what the user does, such as installing `hathi` from its Releases page. Where it
+   names a command for the user, such as the link to mise's shims, offer it to them at once, to
+   run as `! <command>` in the prompt, and run setup again once they have; a change to their
+   shell's `PATH` stays theirs. Otherwise keep that line for the report, skip the ADR, and go on: the
    machine's other projects don't depend on this repo's run.
 4. Otherwise it prints what it `changed:` and `removed:`, the commands it `ran:` (a plugin
    installed or updated, the Git hooks turned on), each command that `failed:` with its error,

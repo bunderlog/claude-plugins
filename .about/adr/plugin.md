@@ -1,6 +1,6 @@
 # Three plugins in the `bunderlog` marketplace, split by who turns a part on and what it is made of
 
-Date: 2026-11-27
+Date: 2026-11-28
 
 This repo is the `bunderlog` marketplace, and it holds three plugins (PRD harness): `baloo`, the
 project's method — the knowledge skills and one SessionStart Hook in `sh`, no Python; `louie`,
@@ -97,6 +97,7 @@ with 0.42.0; louie's templates and Workflows come each with a PRD of its own.
   installs it once for every project of theirs, `/bagheera:setup` completes the machine's other
   projects from one session, and only those that turn baloo on already (PRD setup). It also
   installs and updates baloo and louie in Claude Code's install records, and `hathi` in the
-  person's global mise config, where a project it sets up needs them. baloo and louie act on the
+  person's global mise config, or in `~/.local/bin` from its GitHub Release where mise isn't
+  there, where a project it sets up needs them. baloo and louie act on the
   repo they are on in and no other.
 - Revisit when a part is wanted on in a way its plugin isn't, or when the copied helpers outgrow a few hundred lines.
