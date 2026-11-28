@@ -1,6 +1,6 @@
 # baloo keeps what a measurement of its use confirmed, and drops what only added friction
 
-Date: 2026-11-21
+Date: 2026-11-28
 
 baloo was built on the thesis that enforcing the rules in code, in Hooks and Git hooks, is a niche
 of its own beside the project's knowledge. A measurement of how baloo was actually used checked
@@ -74,8 +74,8 @@ So:
 - With the thesis unconfirmed, there is no plugin per role (ADR plugin).
 
 A Config that still has a removed setting, `stop-check` or `claude-hooks.no-destructive-commands`,
-works as without it: the plugin ignores it, session start says nothing of it, and `doctor` names
-it for the user to delete (ADR config, ADR doctor).
+works as without it: no plugin reads the Config, and neither session start nor `doctor` names it
+(ADR config).
 
 PRD merge's success signal is read by hand from the code host's history for the month after its
 Release, not counted by bagheera: a `/louie:merge` run records its results nowhere, and the
@@ -107,8 +107,7 @@ read, where counting it would be code kept for a signal read once.
 - baloo no longer stops a command that destroys work, or asks before a change that turns its
   Checks off: Claude Code's permissions and auto mode are what stand there.
 - A turn can end with a check red; the commit's Git hooks or CI catch it.
-- A Config from an earlier Release keeps its removed keys until someone runs `doctor` and
-  deletes them.
+- A Config from an earlier Release stays in the repo, read by nothing, until someone deletes it.
 - The measurement is one user's, on their own projects; its figures are small.
 - Revisit when a session shows work destroyed, a Leak, or a red turn that a removed part would
   have stopped, when the measurement is run again, or when `no-secrets-in-context`'s denials are

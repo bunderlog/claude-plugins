@@ -5,8 +5,8 @@ Date: 2026-11-28
 The Checks a Hook runs, `no-git-hook-bypass`, `no-secrets-in-context` and `no-hidden-characters`,
 are bagheera's (ADR plugin), and always on, outside a repo too: they guard against accidents where
 nobody set anything up, and turning bagheera off is the only way to turn them off (PRD no-config). A
-`claude-hooks` key left in an earlier baloo's Config does nothing, and `doctor` names the Config for
-the user to delete.
+`claude-hooks` key left in an earlier baloo's Config does nothing: no plugin reads that file, and
+none names it (ADR config).
 
 The plugin has no commit Check: those are `hathi`'s, run by a project's own Git hooks and CI (ADR
 git-hooks).
@@ -100,8 +100,8 @@ symlink, and hold where the plugin fails.
 
 ## Consequences
 
-- A Config made before 2026-11-09 with `claude-hooks` or `checks` turns nothing off; `doctor` names
-  the first as a removed setting, and the second as not a setting.
+- A Config made before 2026-11-09 with `claude-hooks` or `checks` turns nothing off, and stays in
+  the repo, read by nothing, until someone deletes it.
 - Claude can turn a Check off only by turning bagheera off in Claude Code's settings, without a
   question.
 - Nothing in the plugin stops a command that destroys work: Claude Code's permissions and its

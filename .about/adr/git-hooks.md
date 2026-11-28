@@ -1,6 +1,6 @@
 # The plugin writes no Git hook; a project's own run `hathi`, and an old one of the plugin's passes
 
-Date: 2026-11-16
+Date: 2026-11-28
 
 No plugin's Hook writes a Git hook, and none checks a commit: a project set up for the plugins
 commits its own Git hooks, which run `hathi` (PRD project-setup), and its CI runs the same `hathi`.
@@ -18,8 +18,8 @@ the plugin now lets the commit or push through, saying on stderr that it no long
 and how to remove the hook. Where the link or `python3` is gone, the hook already passes and says
 so. The plugin never removes the hook itself: setting the project up does, or the person.
 
-`git-hooks` and `git-hook-commands` in a Config are removed settings: the Config works as without
-them, and only `doctor` names them for the user to delete (ADR config).
+`git-hooks` and `git-hook-commands` in a Config are removed settings: no plugin reads the Config,
+and none names them (ADR config).
 
 ## Considered options
 

@@ -1,11 +1,11 @@
 # The Stop check is removed: it never caught a failure the agent would have left
 
-Date: 2026-10-14
+Date: 2026-11-28
 
 baloo has no Stop check: nothing runs the project's checks when Claude ends a turn. A failure is
 caught by the project's own Git hooks and CI, and "Done is verifiable" in `principles` asks Claude
-to run them itself. A Config that still has `stop-check` works as without it: the key is ignored,
-and `doctor` names it for the user to delete (ADR measurement).
+to run them itself. A Config that still has `stop-check` works as without it: no plugin reads the
+Config, and none names it (ADR config).
 
 ## Considered options
 
