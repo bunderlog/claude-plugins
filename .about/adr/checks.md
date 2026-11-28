@@ -1,6 +1,6 @@
 # Each Check a Hook runs is always on
 
-Date: 2026-11-22
+Date: 2026-11-28
 
 The Checks a Hook runs, `no-git-hook-bypass`, `no-secrets-in-context` and `no-hidden-characters`,
 are bagheera's (ADR plugin), and always on, outside a repo too: they guard against accidents where
@@ -17,8 +17,9 @@ settings that may turn the Checks off (ADR measurement).
 One `PreToolUse` Hook, on Bash, Read, Grep, Edit, Write and MultiEdit, runs the plugin's
 `pre-tool-use`, which runs every Check, `no-hidden-characters` last, so that one failing leaves the
 others run. `no-git-hook-bypass` and `no-secrets-in-context` each read the command's words, not a
-full shell: it looks past wrappers such as `sudo`, `timeout` and `env`, into `sh -c`, `eval` and
-command substitutions, and a pattern such as `.e*` stands for the files it matches; what it can't
+full shell: it looks past wrappers such as `sudo`, `timeout` and `env`, into `sh -c`, `eval`,
+command substitutions and the code an interpreter is given, in `python3 -c` or a here-document
+(`python3 - <<EOF`, as Claude writes a script in auto mode), and a pattern such as `.e*` stands for the files it matches; what it can't
 follow, such as a file copied first and shown after, goes through. Where `python3` is missing or the
 plugin fails, it says nothing, and the call runs: session start has already said that no Check runs
 that session (ADR binary). A Check that raises lets the call run too, and `pre-tool-use` keeps the

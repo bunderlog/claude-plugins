@@ -20,6 +20,8 @@ class Program:
     env: List[str] = field(default_factory=list)
     # Its output goes into the next program, through a |.
     piped: bool = False
+    # The here-documents it reads, joined: an interpreter's are code it runs (`python3 - <<EOF`).
+    stdin: str = ""
 
 
 _ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=", re.A)
@@ -65,7 +67,7 @@ def programs(command: str) -> List[Program]:
     full shell. A for loop's header is a program named for. An env with no program after it runs
     nothing but prints the environment, so it is one."""
     found: List[Program] = []
-    cmds, piped = segments(command)
+    cmds, piped, inputs = _segments(command)
     for i, words in enumerate(cmds):
         env: List[str] = []
         bare_env = False
@@ -99,7 +101,7 @@ def programs(command: str) -> List[Program]:
             if 0 <= at < len(args) - 1:
                 found += programs(args[at + 1])
         else:
-            found.append(Program(name, args, env, piped[i]))
+            found.append(Program(name, args, env, piped[i], inputs[i]))
     return found
 
 
@@ -122,10 +124,18 @@ def segments(command: str) -> Tuple[List[List[str]], List[bool]]:
     here-document's body is text a program reads, not commands, so it is left out, but for a
     shell's. A command substitution inside double quotes, `"$(…)"` or `"`…`"`, stays in its word,
     and its commands come after the rest, since the shell runs them too."""
+    cmds, piped, _ = _segments(command)
+    return cmds, piped
+
+
+def _segments(command: str) -> Tuple[List[List[str]], List[bool], List[str]]:
+    """segments' commands and pipes, and each command's here-documents' bodies, joined."""
     cmds: List[List[str]] = [[]]
     piped = [False]
+    inputs = [""]
     nested: List[str] = []
     bodies: List[_Heredoc] = []
+    owners: List[int] = []
     word: List[str] = []
     in_word = False
 
@@ -166,12 +176,17 @@ def segments(command: str) -> Tuple[List[List[str]], List[bool]]:
             # A shell reads its here-document as commands: those are checked like any other.
             if not any(base(w) in SHELLS for w in cmds[-1]):
                 bodies.append(h)
+                owners.append(len(cmds) - 1)
         elif c == "\n" and bodies:
             flush()
             cmds.append([])
             piped.append(False)
-            i = _skip_bodies(s, i + 1, bodies) - 1
-            bodies = []
+            inputs.append("")
+            end, texts = _skip_bodies(s, i + 1, bodies)
+            for owner, text in zip(owners, texts):
+                inputs[owner] += text
+            i = end - 1
+            bodies, owners = [], []
         elif c in ('"', "'"):
             quote, in_word = c, True
         elif c == "\\" and i + 1 < len(s):
@@ -186,6 +201,7 @@ def segments(command: str) -> Tuple[List[List[str]], List[bool]]:
             )
             cmds.append([])
             piped.append(False)
+            inputs.append("")
         elif c in (" ", "\t"):
             flush()
         else:
@@ -194,11 +210,12 @@ def segments(command: str) -> Tuple[List[List[str]], List[bool]]:
         i += 1
     flush()
     for inner in nested:
-        more, more_piped = segments(inner)
+        more, more_piped, more_inputs = _segments(inner)
         cmds += more
         piped += more_piped
-    kept = [(words, p) for words, p in zip(cmds, piped) if words]
-    return [words for words, _ in kept], [p for _, p in kept]
+        inputs += more_inputs
+    kept = [(words, p, d) for words, p, d in zip(cmds, piped, inputs) if words]
+    return [k[0] for k in kept], [k[1] for k in kept], [k[2] for k in kept]
 
 
 def _substitution_end(s: str, at: int) -> int:
@@ -235,10 +252,12 @@ def _heredoc_at(s: str, at: int) -> Tuple[_Heredoc, int]:
     return h, at - 1
 
 
-def _skip_bodies(s: str, at: int, bodies: List[_Heredoc]) -> int:
+def _skip_bodies(s: str, at: int, bodies: List[_Heredoc]) -> Tuple[int, List[str]]:
     """The index in `s` just past the bodies of the here-documents `bodies`, which start at `at`,
-    each ending at a line that is its delimiter."""
+    each ending at a line that is its delimiter, and each body's text."""
+    texts: List[str] = []
     for h in bodies:
+        start = at
         while at < len(s):
             end = s.find("\n", at)
             if end < 0:
@@ -249,7 +268,8 @@ def _skip_bodies(s: str, at: int, bodies: List[_Heredoc]) -> int:
             at = end + 1
             if line == h.delim:
                 break
-    return min(at, len(s))
+        texts.append(s[start:at])
+    return min(at, len(s)), texts
 
 
 def short_flag(a: str, f: str) -> bool:

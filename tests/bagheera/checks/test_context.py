@@ -54,6 +54,13 @@ class NoSecretsInContext(unittest.TestCase):
             "node -e 'console.log(require(\"fs\").readFileSync(\".env\", \"utf8\"))'": (
                 ".env is an env file"
             ),
+            "python3 - <<'EOF'\nprint(open('.env').read())\nEOF": ".env is an env file",
+            "cd x && timeout 5 python3 -I - <<-EOF | tail\n\tprint(open('.env').read())\n\tEOF": (
+                ".env is an env file"
+            ),
+            "node <<EOF\nconsole.log(require('fs').readFileSync('.env', 'utf8'))\nEOF": (
+                ".env is an env file"
+            ),
             "env": env,
             "env -0": env,
             "env | grep TOKEN": env,
@@ -150,6 +157,9 @@ class NoSecretsInContext(unittest.TestCase):
             "cat p*",
             "cat *",
             "python3 -c 'print(open(\"README.md\").read())'",
+            "python3 - <<'EOF'\nprint(open('README.md').read())\nEOF",
+            "cat > a.py <<'EOF'\nprint(open('.env').read())\nEOF",
+            "python3 - <<'EOF'\nfor f in names:\n    if f.endswith('.env'): continue\nEOF",
             "cp .env .env.bak",
             "rm .env",
             "cat ~/.ssh/id_ed25519.pub",

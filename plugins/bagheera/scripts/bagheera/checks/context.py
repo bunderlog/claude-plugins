@@ -113,7 +113,7 @@ def _leak(command: str, dir: str) -> str:
     found = programs(command)
     for i, p in enumerate(found):
         if spelled:
-            p = Program(p.name, [_unset(a, spelled) for a in p.args], p.env, p.piped)
+            p = Program(p.name, [_unset(a, spelled) for a in p.args], p.env, p.piped, p.stdin)
         why = _shows(p, dir) or _prints_held(p, held)
         if why and not (_dumps_env(p) and _keeps_names(found[i:])):
             return why
@@ -378,15 +378,15 @@ def _inline_code(p: Program, dir: str) -> str:
     a file it names in quotes holds one. Quoted text with a space in it is taken for a sentence or
     a command, not a file's name, and a name the code compares, for one it doesn't open."""
     options = _INLINE_CODE[p.name]
-    for i, a in enumerate(p.args[:-1]):
-        if a in options:
-            code = p.args[i + 1]
-            for m in _QUOTED.finditer(code):
-                if re.search(r"\s", m[2]) or _COMPARED.search(code[: m.start()]):
-                    continue
-                why = _secret_file(m[2], dir)
-                if why:
-                    return why
+    # A here-document's body is code too: `python3 - <<EOF`, `node <<EOF`.
+    codes = [p.args[i + 1] for i, a in enumerate(p.args[:-1]) if a in options] + [p.stdin]
+    for code in codes:
+        for m in _QUOTED.finditer(code):
+            if re.search(r"\s", m[2]) or _COMPARED.search(code[: m.start()]):
+                continue
+            why = _secret_file(m[2], dir)
+            if why:
+                return why
     return ""
 
 
