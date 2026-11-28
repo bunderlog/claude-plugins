@@ -304,6 +304,38 @@ class Mask(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(condense.mask(text), want)
 
+    # A value is masked by the name it is given, whatever its shape: hex or letters only can't be
+    # told from a commit or a word, but a name no-secrets-in-context reads as a Secret's can. A
+    # placeholder, a short value and a name of no Secret stay.
+    def test_masks_a_value_by_its_name(self):
+        hex64 = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+        for text, want in [
+            (f"API_KEY={hex64}", "API_KEY=*****"),
+            (f"export SESSION_SECRET='{hex64}'", "export SESSION_SECRET='*****'"),
+            (f'{{"client_secret": "{hex64}"}}', '{"client_secret": "*****"}'),
+            ("password: hunterhunter", "password: *****"),
+            ("DB_PASSWORD=lettersonly\nPORT=5432", "DB_PASSWORD=*****\nPORT=5432"),
+            ("API_KEY=$API_KEY", "API_KEY=$API_KEY"),
+            ("API_KEY=<your-key>", "API_KEY=<your-key>"),
+            ("TOKEN=abc", "TOKEN=abc"),
+            (f"commit={hex64}", f"commit={hex64}"),
+            ("PATH=/usr/local/bin:/usr/bin", "PATH=/usr/local/bin:/usr/bin"),
+            ("tJWTSecret=lettersonly", "tJWTSecret=*****"),
+            ("https://x.io/cb?client_secret=lettersonly&state=1",
+             "https://x.io/cb?client_secret=*****&state=1"),
+            # What Transcripts hold under such names that is no Secret: a Jira key, a Go test that
+            # passed, code that assigns, a key that only names a thing.
+            ('{"key":"RPG-4726","projectTypeKey":"software"}',
+             '{"key":"RPG-4726","projectTypeKey":"software"}'),
+            ("--- PASS: TestChangePlan_twice", "--- PASS: TestChangePlan_twice"),
+            ("token = regexp.MustCompile(x)", "token = regexp.MustCompile(x)"),
+            ("  token: clientToken,", "  token: clientToken,"),
+            ("historyByKey=somethingelse", "historyByKey=somethingelse"),
+            ("token=[A-Za-z0-9_-]+", "token=[A-Za-z0-9_-]+"),
+        ]:
+            with self.subTest(text=text):
+                self.assertEqual(condense.mask(text), want)
+
     # Base64 has `/`, `+` and `=` among its characters: an AWS secret key, a session token or a
     # key's body is masked as a whole, where a `/` would cut it into runs too short to mask. A
     # path, a URL or a branch name, which mixes in `-`, `_` or `.`, or has no capital, stays.

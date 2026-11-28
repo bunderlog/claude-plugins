@@ -539,15 +539,52 @@ _UPPER = re.compile(r"[A-Z]")
 _LOWER = re.compile(r"[a-z]")
 _DIGIT = re.compile(r"[0-9]")
 _HEX = re.compile(r"[0-9a-fA-F-]+")
+# A value given a name: `NAME=value` with nothing between, `"name": "value"`, or a YAML line's
+# `name: value`. Its shape can't tell a Secret of hex or letters only from a commit or a word; its
+# name can. A placeholder (`$VAR`, `<key>`, `***`, `{…}`) or a pattern (`[A-Z]`) can't match, and
+# fewer than 8 characters shows too little to use. Code (`token = re.compile`, `token:
+# clientToken,`) doesn't have these shapes.
+_VALUE = r"[^\s\"'`,;{}()$<*&[][^\s\"'`,;{}()&]{7,}"
+_NAMED = [
+    re.compile(r"""(?<![\w.-])()([A-Za-z_][\w.-]*)(=["']?)(%s)""" % _VALUE),
+    re.compile(r"""(")([A-Za-z_][\w.-]*)("[ \t]*:[ \t]*")([^"\\$<*{[][^"\\]{7,})(?=")"""),
+    re.compile(r"""(?m)^([ \t]*(?:-[ \t]+)?)([A-Za-z_][\w.-]*)(:[ \t]+["']?)(%s)(?=["']?[ \t]*$)"""
+               % _VALUE),
+]
+# The words of a name that say it holds a Secret. Narrower than no-secrets-in-context's, which
+# reads a variable a command names: a Transcript's `"key":"RPG-4726"`, `--- PASS: TestX` or
+# `projectTypeKey` aren't Secrets, so a lone `key` or `pass` and a key of no such kind don't count.
+_SECRET_WORDS = {"SECRET", "SECRETS", "TOKEN", "PASSWORD", "PASSWD", "PWD", "CREDENTIAL",
+                 "CREDENTIALS", "APIKEY"}
+_KEY_KINDS = {"API", "ACCESS", "PRIVATE", "SECRET", "AUTH", "SIGNING", "ENCRYPTION", "MASTER",
+              "CLIENT", "SESSION"}
+_WORD = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|[0-9]+")
+
+
+def _secret_name(name: str) -> bool:
+    """Whether `name`, by its words in snake, kebab or camel case, says it holds a Secret."""
+    words = [w.upper() for w in _WORD.findall(name)]
+    return any(
+        w in _SECRET_WORDS
+        or (w == "KEY" and i and words[i - 1] in _KEY_KINDS)
+        or (w == "PASS" and len(words) > 1)
+        for i, w in enumerate(words)
+    )
 
 
 def mask(text: str) -> str:
     """`text` with anything that may be a Secret replaced by `*****`: a private key's block, each
-    kind of Secret no-secrets-in-commits knows, and a long run of letters and digits mixed, but not
-    hex, such as a commit or a session's id (ADR transcripts)."""
+    kind of Secret no-secrets-in-commits knows, a value given a Secret's name, and a long run of
+    letters and digits mixed, but not hex, such as a commit or a session's id (ADR transcripts)."""
     stars = "*****"
     text = _PRIVATE_KEY.sub(lambda _: stars, text)
     text = checks.mask_secrets(text, stars)
+    for named in _NAMED:
+        text = named.sub(
+            lambda m: m.group(1) + m.group(2) + m.group(3) + stars
+            if _secret_name(m.group(2)) else m.group(),
+            text,
+        )
 
     # Random base64 has capitals, small letters and digits all together; a path of letters and
     # digits alone rarely does, and an absolute one starts with `/`.
