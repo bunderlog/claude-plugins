@@ -469,10 +469,38 @@ def _inline_code(p: Program, dir: str) -> str:
 
 _GREPS = ("grep", "egrep", "fgrep")
 # grep's flags that print no line: a count, the files' names, or nothing.
-_NO_LINES = (
-    "-c", "-l", "-L", "-q", "--count", "--files-with-matches", "--files-without-match", "--quiet",
-    "--silent",
+_NO_LINES_SHORT = "clLq"
+_NO_LINES_LONG = (
+    "--count", "--files-with-matches", "--files-without-match", "--quiet", "--silent",
 )
+# grep's flags that take a value: in `-el`, `l` is -e's pattern, not -l.
+_GREP_VALUED = "efmABCdD"
+_GREP_VALUED_LONG = (
+    "--regexp", "--file", "--max-count", "--after-context", "--before-context", "--context",
+)
+
+
+def _no_lines(args: List[str]) -> bool:
+    """Whether grep's arguments `args` have a flag that prints no line, read as grep reads them:
+    a short flag's value, in its word (`-el`) or the next (`-e -c`), is no flag."""
+    value = False
+    for a in args:
+        if value:
+            value = False
+        elif a == "--":
+            return False
+        elif a.startswith("--"):
+            if a in _NO_LINES_LONG:
+                return True
+            value = a in _GREP_VALUED_LONG
+        elif a.startswith("-") and len(a) > 1:
+            for k, f in enumerate(a[1:]):
+                if f in _NO_LINES_SHORT:
+                    return True
+                if f in _GREP_VALUED:
+                    value = k == len(a) - 2
+                    break
+    return False
 
 
 def _hides_values(p: Program, at: int, dir: str) -> bool:
@@ -484,7 +512,7 @@ def _hides_values(p: Program, at: int, dir: str) -> bool:
     drop = 2 if p.args[at] == "<" else 1
     rest = Program(p.name, p.args[:at] + p.args[at + drop :])
     if p.name in _GREPS:
-        return has_flag(p.args, *_NO_LINES) or _names_only(rest)
+        return _no_lines(p.args) or _names_only(rest)
     file = p.args[at + 1] if p.args[at] == "<" else p.args[at].lstrip("<")
     return _names_only(rest) and _one_line_values(file, dir)
 
@@ -536,7 +564,7 @@ def _keeps_names(p: List[Program]) -> bool:
     i = 0
     while i + 1 < len(p) and p[i].piped:
         n = p[i + 1]
-        if _names_only(n) or (n.name in _GREPS and has_flag(n.args, *_NO_LINES)):
+        if _names_only(n) or (n.name in _GREPS and _no_lines(n.args)):
             return True
         i += 1
     return False
