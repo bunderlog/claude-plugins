@@ -154,6 +154,10 @@ such pull request carries the Verification's verdict on each acceptance criterio
   both, each with `file:line` and its source, and `git status` and the branches are the same before
   and after. The report: → test: tests/workflows/verify.test.mjs "verify fails on an ADR departure
   and an unmet criterion"; the run, checked by hand at its Release.
+- `/louie:verify` whose glossary verifier read nothing, and whose criteria verifier read a PRD but
+  returned no criterion, names both under Not checked, and lists under Checked what each other
+  verifier read, by its path.
+  → test: tests/workflows/verify.test.mjs "verify names a source that checked nothing, and what each read"
 - `/louie:plan` on a Ticket whose criteria a commit on the default branch already meets returns
   "nothing to build" naming that commit, and leaves the repo's branches and files as they were.
 - `/louie:implement` on a Ticket with acceptance criteria, in a repo with a remote, ends

@@ -51,6 +51,11 @@ const SCHEMA = {
         required: ['criterion', 'at', 'verdict', 'why'],
       },
     },
+    checked: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'what of your source you read, each by its path: the ADRs, the glossary, the Guidelines, or the Ticket or PRD whose criteria you took; empty when you found none',
+    },
     not_checked: {
       type: 'array',
       items: { type: 'string' },
@@ -58,7 +63,7 @@ const SCHEMA = {
     },
     change: { type: 'string', description: 'the change you checked: its range or branch, and its files' },
   },
-  required: ['departures', 'criteria', 'not_checked', 'change'],
+  required: ['departures', 'criteria', 'checked', 'not_checked', 'change'],
 }
 
 phase('Verify')
@@ -76,6 +81,7 @@ const results = await parallel(
 const departures = []
 const criteria = []
 const notChecked = []
+const checked = []
 const lines = []
 results.forEach((r, i) => {
   const s = SOURCES[i]
@@ -85,6 +91,13 @@ results.forEach((r, i) => {
   }
   r.departures.forEach((d) => departures.push({ ...d, source: s.key }))
   if (s.key === 'criteria') criteria.push(...r.criteria)
+  // A verifier that read nothing, or a Ticket or PRD it took no criterion from, finds nothing as
+  // one that looked and found nothing does: the report says so rather than pass it unremarked.
+  const read = r.checked || []
+  if (!read.length) notChecked.push(`${s.title}: the verifier read nothing of its source`)
+  else if (s.key === 'criteria' && !r.criteria.length)
+    notChecked.push(`${s.title}: the verifier read ${read.join(', ')} but returned no criterion`)
+  if (read.length) checked.push(`${s.title}: ${read.join(', ')}`)
   r.not_checked.forEach((n) => notChecked.push(`${s.title}: ${n}`))
   if (!lines.length) lines.push(`Change: ${r.change}`)
 })
@@ -99,9 +112,13 @@ departures.forEach((d) => lines.push(`- [${d.source}] ${d.at} — ${d.what} — 
 lines.push('', 'Acceptance criteria:')
 if (!criteria.length) lines.push('- none found for this change')
 criteria.forEach((c) => lines.push(`- ${c.verdict}: ${c.criterion} — ${c.at} — ${c.why}`))
+if (checked.length) {
+  lines.push('', 'Checked:')
+  checked.forEach((c) => lines.push(`- ${c}`))
+}
 if (notChecked.length) {
   lines.push('', 'Not checked:')
   notChecked.forEach((n) => lines.push(`- ${n}`))
 }
 
-return { verdict, departures, criteria, not_checked: notChecked, report: lines.join('\n') }
+return { verdict, departures, criteria, checked, not_checked: notChecked, report: lines.join('\n') }

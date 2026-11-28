@@ -122,19 +122,6 @@ is the one gap worth closing. Settled by deciding whether, and where, a reminder
 Inbox item `/louie:merge` writes when it merges a change serving a PRD, dated for the window's
 end, or `/baloo:prd` checking signals whose window has passed; or by deciding not to.
 
-## A Verification that checked nothing passes
-
-2026-11-27 · user, from a post on agents' playbooks (habr.com/ru/articles/1112164)
-
-The post's point: a check of a report's shape passes an empty one, so a run that found nothing
-looks like one that looked and found nothing. `workflows/verify.js` is so: a verifier that returns
-no departures and an empty `criteria` gives `Verdict: pass`, with "none found for this change"
-under the criteria, even when a Ticket or PRD with criteria was named; and the schema has no
-field for what each source checked (verifier.md asks for it in a line, the schema drops it).
-Settled by the script failing, or saying not checked, when the criteria source returns no
-criterion for a target that has them, and a `checked` field each verifier fills (the ADRs, terms
-or Guidelines it read); or by deciding the pass with nothing found is right.
-
 ## louie's agents can't read a Ticket kept in a tracker reached only by a connector
 
 2026-11-27 · user, while settling PRD code-host

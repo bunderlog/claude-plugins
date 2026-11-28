@@ -58,3 +58,5 @@ A finding points to a line of the change and to the line it departs from; withou
 one. Then each acceptance criterion: done and tested, done with no test, or not done. Then what you
 couldn't check, and why; whether the change works when run is Claude Code's `/verify`'s to check, so
 name the behavior worth running there. With no finding, say so in one line, naming what you checked.
+Name what you read of your source by its path in either case (a schema's `checked`), so a report
+that found nothing tells a source you read from one you didn't.
