@@ -2,6 +2,7 @@ import json
 import os
 import re
 import subprocess
+import threading
 import time
 import unittest
 from unittest import mock
@@ -322,8 +323,13 @@ class SessionEnd(unittest.TestCase):
         write(transcript, '{"type":"user","message":{"content":"' + "x" * 3000 + '"}}\n')
         end = json.dumps({"session_id": "s0", "transcript_path": transcript, "cwd": dir})
         self.assertEqual(run("session-end", stdin=end), (0, "", ""))
-        code, out, _ = start(self)
-        self.assertEqual(code, 0)
+        # The review starts in a process the Hook detached, a moment after it returns.
+        out = ""
+        deadline = time.time() + 5
+        while "still running" not in out and time.time() < deadline:
+            code, out, _ = start(self)
+            self.assertEqual(code, 0)
+            time.sleep(0.05)
         self.assertIn("Session review of an earlier session is still running", out)
 
         def prompt():
@@ -364,6 +370,22 @@ class SessionEnd(unittest.TestCase):
                     write(config, "session-review: false\n")
                 run("session-end", stdin=end)
                 self.assertNotIn("Session review", start(self)[1])
+
+    # The Hook returns without reading the Transcript (ADR session-review): Claude Code cancels a
+    # SessionEnd Hook still running when it exits. A FIFO no one writes to blocks whoever reads it.
+    def test_session_end_never_reads_the_transcript(self):
+        dir = in_repo(self)
+        os.environ["CLAUDE_CODE_ENTRYPOINT"] = "cli"
+        transcript = os.path.join(testkit.tempdir(self), "s.jsonl")
+        os.mkfifo(transcript)
+        # Lets the detached process that reads it end, once the test is done.
+        self.addCleanup(lambda: threading.Thread(
+            target=lambda: open(transcript, "w").close(), daemon=True).start())
+        end = json.dumps({"session_id": "s0", "transcript_path": transcript, "cwd": dir})
+        done = threading.Event()
+        threading.Thread(target=lambda: (run("session-end", stdin=end), done.set()),
+                         daemon=True).start()
+        self.assertTrue(done.wait(5))
 
     # proposals lists the Proposals still waiting, a line each, for the inbox skill; outside a repo
     # it fails and says why.

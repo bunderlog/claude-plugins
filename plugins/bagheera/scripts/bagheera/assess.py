@@ -8,7 +8,6 @@ import json
 import os
 import re
 import subprocess
-import sys
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
@@ -64,17 +63,6 @@ _GUIDELINE_FILE = re.compile(r"/" + names.BUILD + r"/(?:.+/)?guidelines/([a-z0-9
 
 def _folder(data: str) -> str:
     return os.path.join(data, FOLDER)
-
-
-def start(data: str, script: str, session: str, transcript: str, root: str) -> None:
-    """Starts counting the session `session`, whose Transcript is the file `transcript`, in the
-    repo at `root`, in a process of its own that outlives Claude Code's exit; returns at once."""
-    env = dict(os.environ, CLAUDE_PLUGIN_DATA=data)
-    subprocess.Popen(
-        [sys.executable, "-E", "-s", script, "assess-count", session, transcript, root],
-        env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL, start_new_session=True,
-    )
 
 
 def record(data: str, session: str, transcript: str, root: str) -> Optional[Dict[str, Any]]:

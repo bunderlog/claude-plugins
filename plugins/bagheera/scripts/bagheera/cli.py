@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -108,11 +109,8 @@ def run(args: List[str], stdin: TextIO, stdout: TextIO, stderr: TextIO) -> int:
         code = condense_sessions(args[1:], stdout, stderr)
         if code is not None:
             return code
-    if len(args) == 4 and args[0] == "assess-count":
-        data = os.environ.get("CLAUDE_PLUGIN_DATA", "")
-        if data:
-            assess.record(data, args[1], args[2], args[3])
-        return 0
+    if len(args) == 4 and args[0] == "session-ended":
+        return session_ended(args[1], args[2], args[3])
     if args and args[0] == "assess":
         code = assess_report(args[1:], stdout, stderr)
         if code is not None:
@@ -280,11 +278,11 @@ def _deny(stdout: TextIO, reason: str) -> int:
 
 
 def session_end(text: str, stdout: TextIO) -> int:
-    """The SessionEnd Hook's part (ADR session-review): in a repo, it starts the count of the
-    session that ended (PRD assessment) and a Session review of it, and returns at once. It says
-    nothing and never fails the exit: without the Transcript, `claude`, or the plugin's folder or
-    data folder, and in a Session review's own session, it does nothing; nor does the count in a
-    headless session."""
+    """The SessionEnd Hook's part (ADR session-review): in a repo, it starts `session-ended` for the
+    session that ended, detached, and returns at once. It reads no Transcript itself: Claude Code
+    cancels a SessionEnd Hook still running when it exits, and with it what the Hook hadn't
+    started yet. It says nothing and never fails the exit: without the plugin's folder or data
+    folder, and in a Session review's own session, it does nothing."""
     _not_waiting(text)
     data = os.environ.get("CLAUDE_PLUGIN_DATA", "")
     plugin = os.environ.get("CLAUDE_PLUGIN_ROOT", "")
@@ -300,25 +298,42 @@ def session_end(text: str, stdout: TextIO) -> int:
     except (OSError, hook.Mismatch):
         return 0
     root = repo.root(dir)
-    if not root:
+    if not root or not transcript_path:
         return 0
-    if not review.headless() and transcript_path:
-        try:
-            script = os.path.join(binlink.PLUGIN, "scripts", "run.py")
-            assess.start(data, script, session, transcript_path, root)
-        except OSError:
-            pass
-    claude = shutil.which("claude")
+    script = os.path.join(binlink.PLUGIN, "scripts", "run.py")
+    try:
+        subprocess.Popen(
+            [sys.executable, "-E", "-s", script, "session-ended", session, transcript_path, root],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            start_new_session=True,  # outlives Claude Code's exit
+        )
+    except OSError:
+        pass
+    return 0
+
+
+def session_ended(session: str, transcript_path: str, root: str) -> int:
+    """What the SessionEnd Hook starts, detached, for the session `session` whose Transcript is
+    `transcript_path`, in the repo at `root`: a Session review of it, and its count (PRD
+    assessment). Without the Transcript or `claude` it starts no review, and in a headless session
+    it counts nothing."""
+    data = os.environ.get("CLAUDE_PLUGIN_DATA", "")
+    plugin = os.environ.get("CLAUDE_PLUGIN_ROOT", "")
+    if not data or not plugin:
+        return 0
     try:
         with open(transcript_path, "rb") as f:
             transcript = f.read()
     except OSError:
         return 0
+    claude = shutil.which("claude")
     if claude:
         try:
             review.start(claude, plugin, root, data, session, transcript)
         except OSError:
             pass
+    if not review.headless():
+        assess.record(data, session, transcript_path, root)
     return 0
 
 
