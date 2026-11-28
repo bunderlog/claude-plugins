@@ -408,9 +408,14 @@ def _tally(rs: List[Dict[str, Any]], marks: Dict[str, str]) -> _Window:
         for h in r.get("hathi", []):
             _add(w.hathi, h.get("check", "?"), "all", h.get("followed", "?"))
         # A Guideline's sessions in the context, and of those editing a file of its kind, the
-        # sessions it came before the first such edit in.
+        # sessions it came before the first such edit in: only where louie was on, as no Hook of
+        # louie's could give it elsewhere (PRD assessment). Read from the session start, so a
+        # record made before this rule counts by it too.
+        louie = names.BUILD in r.get("session_start", {})
         for name, outcome in r.get("guidelines", {}).items():
             keys = [] if outcome == "never" else ["in"]
+            if not louie:
+                outcome = "in"
             keys += [] if outcome == "in" else ["edited"]
             keys += ["before"] if outcome == "before" else []
             _add(w.guidelines, name, *keys)
