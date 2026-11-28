@@ -26,8 +26,9 @@ export const meta = {
 
 const MAX_TICKETS = 5
 const MAX_REWORK = 2
-const named =
-  typeof args === 'string' ? args.split(/\s+/) : Array.isArray(args) ? args : (args && (args.tickets || (args.ticket ? [args.ticket] : []))) || []
+// Text split on whitespace, an array as it is, a number as one; any other shape names none.
+const listOf = (v) => (typeof v === 'string' ? v.split(/\s+/) : Array.isArray(v) ? v : typeof v === 'number' ? [v] : [])
+const named = args && typeof args === 'object' && !Array.isArray(args) ? listOf(args.tickets ?? args.ticket) : listOf(args)
 const tickets = [...new Set(named.map((i) => String(i).trim()).filter(Boolean))]
 
 const PREPARE_SCHEMA = {

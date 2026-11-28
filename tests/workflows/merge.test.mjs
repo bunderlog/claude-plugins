@@ -241,6 +241,11 @@ test('merge takes one to five pull requests, each counted once by its number', a
   }
   const array = await run('merge', ['1', '#2'], stages())
   assert.equal(array.result.results.length, 2)
+  // { prs } as text, as the top-level text is, and a number as one pull request.
+  const text = await run('merge', { prs: '1 #2' }, stages())
+  assert.equal(text.result.results.length, 2)
+  const number = await run('merge', 42, stages())
+  assert.equal(number.result.verdict, 'done:all')
   const odd = await run('merge', '1 main', stages())
   assert.deepEqual([odd.result.verdict, odd.calls], ['blocked:no-pr', []])
   assert.match(odd.result.reason, /main/)

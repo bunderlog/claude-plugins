@@ -26,8 +26,9 @@ const MAX_PRS = 5
 const MAX_REWORK = 2
 // How long the ci stage waits for the code host's checks; its instructions take it from the prompt.
 const CI_MINUTES = 60
-const named =
-  typeof args === 'string' ? args.split(/\s+/) : Array.isArray(args) ? args : args && Array.isArray(args.prs) ? args.prs : []
+// Text split on whitespace, an array as it is, a number as one; any other shape names none.
+const listOf = (v) => (typeof v === 'string' ? v.split(/\s+/) : Array.isArray(v) ? v : typeof v === 'number' ? [v] : [])
+const named = args && typeof args === 'object' && !Array.isArray(args) ? listOf(args.prs) : listOf(args)
 const tokens = named.map((i) => String(i).trim()).filter(Boolean)
 
 // 42, #42, GitHub's …/pull/42 or Bitbucket Cloud's …/pull-requests/42, also with a tab of it

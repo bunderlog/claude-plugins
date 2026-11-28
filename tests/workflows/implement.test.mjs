@@ -261,6 +261,13 @@ test('implement takes at most five Tickets, and a Ticket named twice once', asyn
   // An array, the shape the Workflow tool's description suggests for a list, is the same list.
   const array = await run('implement', ['a', 'b'], many())
   assert.equal(array.result.results.length, 2)
+  // { tickets } as text, as the top-level text is; a number as one Ticket; any other shape none.
+  const text = await run('implement', { tickets: 'a b' }, many())
+  assert.equal(text.result.results.length, 2)
+  const key = await run('implement', { tickets: 7 }, many())
+  assert.equal(key.result.ticket, '7')
+  const odd = await run('implement', { tickets: { a: 1 } }, many())
+  assert.deepEqual([odd.result.verdict, odd.calls], ['blocked:no-ticket', []])
   const s = many()
   const twice = await run('implement', 'a b c d e a', s)
   assert.equal(twice.result.results.length, 5)
