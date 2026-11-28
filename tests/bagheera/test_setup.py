@@ -264,6 +264,21 @@ class Setup(unittest.TestCase):
         self.assertIn(b'"enableWorkflows": true', s)
         self.assertIn("nothing to change", self.setup())
 
+    # A settings.json that has every item is left as it is, whatever its indent; one that lacks
+    # an item keeps its indent (PRD setup).
+    def test_settings_indent(self):
+        self.setup("--hathi")
+        path = self.path(names.PROJECT_SETTINGS)
+        four = json.dumps(self.settings(), indent=4) + "\n"
+        write(path, four)
+        self.assertNotIn(names.PROJECT_SETTINGS, self.setup())
+        self.assertEqual(read(path), four)
+        s = self.settings()
+        del s["attribution"]
+        write(path, json.dumps(s, indent=4) + "\n")
+        self.setup()
+        self.assertEqual(read(path), four)
+
     # CLAUDE.md keeps its text, and gets one line importing .hathi.yml.
     def test_claude_md(self):
         write(self.path("CLAUDE.md"), "# CLAUDE.md\n\nRun make test.\n")

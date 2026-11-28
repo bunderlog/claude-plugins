@@ -21,7 +21,7 @@ import tarfile
 import tempfile
 import urllib.request
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from bagheera import names, settings, statusline, version
 
@@ -296,7 +296,11 @@ def run(root: str, add_hathi: Optional[bool]) -> Result:
             if mode:
                 modes[rel] = mode
 
-    put(names.PROJECT_SETTINGS, _settings(current))
+    # Compared as JSON, not as text, so a settings.json that has every item in an indent of its
+    # own isn't rewritten each run (PRD setup).
+    wanted = _settings(current, _indent(_read(os.path.join(root, names.PROJECT_SETTINGS))))
+    if json.loads(wanted) != current:
+        put(names.PROJECT_SETTINGS, wanted)
     fmt = HATHI if hathi else _format_file(root, False)
     if fmt:
         put("CLAUDE.md", _import(now("CLAUDE.md"), fmt))
@@ -441,9 +445,16 @@ def baloo_local(local: Dict[str, Any]) -> List[str]:
     return found
 
 
-def _settings(s: Dict[str, Any]) -> str:
+def _indent(text: str) -> Union[int, str]:
+    """The indent of the JSON `text`, 2 where it has none."""
+    m = re.search(r'^([ \t]+)["}\]]', text, re.M)
+    return m.group(1) if m else 2
+
+
+def _settings(s: Dict[str, Any], indent: Union[int, str] = 2) -> str:
     """The project's settings `s` with the list's: the marketplace, baloo and louie on, Workflows
-    on, the deny rules, attribution off, and no statusLine or outputStyle; the rest as it was."""
+    on, the deny rules, attribution off, and no statusLine or outputStyle; the rest as it was, in
+    the indent `indent`."""
     s = dict(s)
     markets = dict(s.get("extraKnownMarketplaces") or {})
     if not _marketplace(s):
@@ -461,7 +472,7 @@ def _settings(s: Dict[str, Any]) -> str:
     s["attribution"] = {"commit": "", "pr": ""}
     s.pop("statusLine", None)
     s.pop("outputStyle", None)
-    return json.dumps(s, indent=2, ensure_ascii=False) + "\n"
+    return json.dumps(s, indent=indent, ensure_ascii=False) + "\n"
 
 
 def _marketplace(s: Dict[str, Any]) -> bool:
