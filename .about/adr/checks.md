@@ -76,6 +76,13 @@ symlink, and hold where the plugin fails.
 - A failed Check shown by session start, or for a week whatever runs — `doctor` is where state
   is asked for, and the Release that fixes the Check is what ends the failure.
 - A project's own rules for commands to deny or ask about — no project has asked for them.
+- `no-secrets-in-context` letting through a command that filters by a name with no secret word
+  (`env | grep -i SESSIONEND`), masks only some names, or prints part of a value (`grep -o
+  "^DATABASE_URL=postgres://[^:]*:"`) (2026-11-28) — 15 of its 21 denials in the 30 days to
+  2026-11-28 were false (`/bagheera:assess`), but each was false only because the person knew what
+  the value held: the same rules let a `DATABASE_URL` with its password through, and which part of
+  a value a pattern cuts can't be told in general. Those that print only names, counts or a
+  variable's assignment already go through.
 - `no-git-hook-bypass` denying every write of `core.hooksPath` (until 2026-11-16) — all 4 of its
   denials in the 30 days from 2026-10-14 were false (`/bagheera:assess`), two of them
   `git config core.hooksPath .githooks`, the line a set-up project's README gives.
