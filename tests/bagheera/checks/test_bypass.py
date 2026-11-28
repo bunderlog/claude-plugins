@@ -43,6 +43,8 @@ class NoGitHookBypass(unittest.TestCase):
             "git commit -m 'x' \\\n --no-verify": NO_VERIFY,
             'echo "$(git commit --no-verify)"': NO_VERIFY,
             'echo "`git commit --no-verify`"': NO_VERIFY,
+            'git commit -m "$(cat <<\'EOF\'\nfix: a)\nEOF\n)" --no-verify': NO_VERIFY,
+            'echo "$(echo \')\'; git commit --no-verify)"': NO_VERIFY,
             "timeout 60 git commit --no-verify": NO_VERIFY,
             "timeout -s KILL 60 git commit --no-verify": NO_VERIFY,
             "nice -n 5 git commit --no-verify": NO_VERIFY,
@@ -82,6 +84,11 @@ class NoGitHookBypass(unittest.TestCase):
             "git config -f x --get core.hooksPath",
             "timeout 60 make test",
             "GIT_CONFIG_KEY_0=user.name git commit -m x",
+            # Claude Code's commit through a here-document: a `)` in the message, or a quote, is
+            # the message's, not the end of the `$(…)`.
+            'git commit -m "$(cat <<\'EOF\'\ndocs: list what the Check denies\n\n1) a commit with -n\n'
+            '2) "git push --no-verify origin main"\nEOF\n)"',
+            "git commit -m \"$(printf '%s\\n' 'a)' '\"git push --no-verify\"')\"",
             "",
         ]:
             with self.subTest(command=command):

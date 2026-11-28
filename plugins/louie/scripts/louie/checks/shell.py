@@ -222,17 +222,54 @@ def _substitution_end(s: str, at: int) -> int:
     """The index just past the command substitution that starts at `at` in `s`, `$(…)` but not
     the arithmetic `$((…))`, or `…`; 0 where none starts there."""
     if s.startswith("$(", at) and not s.startswith("$((", at):
-        depth, j = 1, at + 2
-        while j < len(s) and depth:
-            depth += {"(": 1, ")": -1}.get(s[j], 0)
-            j += 1
-        return j
+        return parens_end(s, at + 2)
     if s[at] == "`":
         j = at + 1
         while j < len(s) and s[j] != "`":
             j += 2 if s[j] == "\\" else 1
         return min(j + 1, len(s))
     return 0
+
+
+def parens_end(s: str, at: int) -> int:
+    """The index in `s` just past the `)` that closes the `(` before `at`, or len(s) where none
+    does. A parenthesis in quotes, after a backslash, in a comment or in a here-document's body
+    doesn't count: Claude's commit message, `"$(cat <<'EOF' … 1) … EOF )"`, ends at the last."""
+    depth, bodies, j = 1, [], at
+    while j < len(s):
+        c = s[j]
+        if c == "\\":
+            j += 1
+        elif c == "'":
+            j = s.find("'", j + 1)
+            if j < 0:
+                return len(s)
+        elif c == '"':
+            j += 1
+            while j < len(s) and s[j] != '"':
+                if s[j] == "\\":
+                    j += 1
+                elif s.startswith("$(", j):
+                    j = parens_end(s, j + 2) - 1
+                j += 1
+        elif c == "<" and s.startswith("<<", j) and not s.startswith("<<<", j):
+            h, j = _heredoc_at(s, j + 2)
+            bodies.append(h)
+        elif c == "\n" and bodies:
+            j, _ = _skip_bodies(s, j + 1, bodies)
+            bodies = []
+            continue
+        elif c == "#" and (j == at or s[j - 1] in " \t\n;&|("):
+            j = s.find("\n", j)
+            if j < 0:
+                return len(s)
+            continue
+        elif c in "()":
+            depth += 1 if c == "(" else -1
+            if not depth:
+                return j + 1
+        j += 1
+    return len(s)
 
 
 def _heredoc_at(s: str, at: int) -> Tuple[_Heredoc, int]:

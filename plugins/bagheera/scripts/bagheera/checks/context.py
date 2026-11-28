@@ -10,7 +10,9 @@ import re
 from typing import Callable, Dict, List, Optional, Tuple
 
 from bagheera.checks.secrets import ALLOW_SECRET, is_env_file
-from bagheera.checks.shell import Program, base, has_flag, programs, split, split_git
+from bagheera.checks.shell import (
+    Program, base, has_flag, parens_end, programs, split, split_git,
+)
 
 _KEY_FILE = re.compile(r"(^|/)id_(rsa|dsa|ecdsa|ed25519)[^/]*\Z|\.(pem|key)\Z")
 # A name that says the key is public: `id_ed25519.pub`, `cgs.pub.mock.pem`, `server-public.pem`.
@@ -180,14 +182,17 @@ def _captured(command: str, dir: str) -> Tuple[str, Dict[str, str]]:
         if not m:
             return command, held
         start = m.end() - 2
-        depth, j = 1, m.end()
-        while j < len(command) and depth:
-            depth += {"(": 1, ")": -1}.get(command[j], 0)
-            j += 1
-        why = _leak(command[m.end() : j - 1], dir)
+        j = parens_end(command, m.end())
+        why = _leak(_inside(command, m.end(), j), dir)
         if why:
             held[m[1]] = why
         command = command[:start] + command[j:]
+
+
+def _inside(s: str, at: int, end: int) -> str:
+    """The commands of the `$(…)` in `s` whose text starts at `at` and that parens_end ends at
+    `end`: all the rest where no `)` closes it."""
+    return s[at : end - 1] if s[end - 1 : end] == ")" else s[at:]
 
 
 def _prints_held(p: Program, held: Dict[str, str]) -> str:
@@ -206,11 +211,8 @@ def _substituted(arg: str) -> Tuple[str, List[str]]:
     i = 0
     while i < len(arg):
         if arg.startswith("$(", i):
-            depth, j = 1, i + 2
-            while j < len(arg) and depth:
-                depth += {"(": 1, ")": -1}.get(arg[j], 0)
-                j += 1
-            inner.append(arg[i + 2 : j - 1] if depth == 0 else arg[i + 2 :])
+            j = parens_end(arg, i + 2)
+            inner.append(_inside(arg, i + 2, j))
             i = j
         else:
             kept.append(arg[i])
