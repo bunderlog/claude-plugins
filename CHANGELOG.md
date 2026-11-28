@@ -2,6 +2,59 @@
 
 The marketplace's Releases, newest first.
 
+## 0.81.3 — 2026-11-28
+
+### baloo
+
+#### Fixes
+
+- baloo: session start prints no shell error for an Inbox it can't read (e1793fb)
+
+### bagheera
+
+#### Fixes
+
+- bagheera: no-secrets-in-context denies a for loop that shows env files or keys by name (0eb969e)
+- bagheera: no-secrets-in-context reads brace expansion, `cat {.env,.env.example}` (b5e24da)
+- bagheera: no-secrets-in-context reads a long script in time, not past the Hook's timeout (da35817)
+- bagheera: no-secrets-in-context never opens an env file that is a FIFO, which hung the Hook (5604b39)
+- bagheera: the Checks read a `$(…)` to its own `)`, not one in quotes or a here-document (a541fcf)
+- bagheera: no-secrets-in-context reads grep's bundled flags as grep does, `-el` as `-e l` (916951a)
+- bagheera: a Retro masks a base64 Secret with a slash, and an OpenPGP private key block (a6fb71d)
+- bagheera: a Retro masks a Secret before it cuts the text it shows (952d4e8)
+- bagheera: a Proposal accepted or rejected can't be decided again, and counts once (586b92f)
+- bagheera: a decided review's file moves out of a repo on another filesystem (08784d4)
+- bagheera: a failed Session review is told once, in its own clone, not logged as ended well (0c6c2d4)
+- bagheera: a session whose Transcript holds a lone surrogate is still reviewed and counted (29f9daf)
+- bagheera: the summary of a compacted context isn't read as something the user said (9f255ce)
+- bagheera: a call goes another way after a denial only where it reaches what was denied (82c51d3)
+- bagheera: the Assessment over more days than a date reaches reports instead of failing (5235824)
+- bagheera: setup keeps a file that isn't UTF-8 and adds to it, where it wrote over it (2ca1a33)
+- bagheera: setup leaves a settings.json that has every item, where it rewrote it in its indent (812da14)
+- bagheera: setup keeps CRLF line endings in a file it adds a line to, where it made it LF (2fd78b6)
+- bagheera: a file setup can't write is named under failed:, where the run said it wrote nothing (a78a590)
+- bagheera: doctor names git missing from the PATH, where it failed with a traceback (2ae5c3f)
+- bagheera: doctor names a .claude/settings.json that isn't valid JSON, where it said not set up (3362e4b)
+- bagheera: setup makes Git hooks that aren't executable executable again, and doctor names them (7aa009c)
+- bagheera: husky 8's core.hooksPath counts as Git hooks on, where doctor said they were off (b09db77)
+- bagheera: the Status line draws in a repo with a file name that isn't UTF-8, not blank (df4389d)
+- bagheera: the Status line counts a wide character as two columns, where it overflowed (333e463)
+- bagheera: the Status line shows the branch and counts where git is always slower than 150 ms (6a1731a)
+- bagheera: two sessions on two versions no longer flip the Status line's link (cfae81e)
+- bagheera: the Status line's background git runs no code of the project it is drawn in (b3be0d9)
+
+### louie
+
+#### Fixes
+
+- bagheera: the Checks read a `$(…)` to its own `)`, not one in quotes or a here-document (a541fcf)
+- louie: a NUL byte in a Bash command no longer stops its Guidelines (e2430d1)
+- louie: a subagent's Read no longer keeps a Guideline from the main thread (d60c133)
+- louie: give the Guidelines and name the ADRs and PRDs again after a compaction (26762b2)
+- louie: two sessions on two versions no longer add the index at every prompt (b9c561b)
+- louie: the code-host server answers a call naming no tool by a string, and lives on (2d4cd7f)
+- louie: implement and merge take their list as text inside an object too (300f3cd)
+
 ## 0.81.2 — 2026-11-28
 
 ### bagheera
