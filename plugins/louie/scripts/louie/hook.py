@@ -108,7 +108,7 @@ def one_line(s: str) -> str:
 
 # What a Session review's own session runs with, which bagheera starts: there louie's Hooks do
 # nothing but name the Guidelines.
-REVIEW_ENV = "BALOO_SESSION_REVIEW"
+REVIEW_ENV = "BUNDERLOG_SESSION_REVIEW"
 
 
 def headless() -> bool:

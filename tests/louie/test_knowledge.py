@@ -124,9 +124,9 @@ class Names(Hook):
         self.assertNotIn("more name it", got)
 
     def test_names_nothing_in_a_review_or_without_about(self):
-        os.environ["BALOO_SESSION_REVIEW"] = "1"
+        os.environ["BUNDERLOG_SESSION_REVIEW"] = "1"
         self.assertEqual(self.call("Read", "src/pay/charge.go"), "")
-        del os.environ["BALOO_SESSION_REVIEW"]
+        del os.environ["BUNDERLOG_SESSION_REVIEW"]
         os.rename(os.path.join(self.dir, ".about"), os.path.join(self.dir, "about"))
         self.assertNamesNone("Read", "src/pay/charge.go")
 

@@ -22,7 +22,7 @@ RUN = os.path.join(PLUGIN, "scripts", "run.py")
 # What Claude Code or a Session review sets that would change what a command does.
 _OUTSIDE = [
     "CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_DATA", "CLAUDE_PLUGIN_ROOT", "CLAUDE_CONFIG_DIR",
-    "BALOO_MANAGED_SETTINGS", "BALOO_SESSION_REVIEW", "CLAUDE_CODE_ENTRYPOINT",
+    "BALOO_MANAGED_SETTINGS", "BUNDERLOG_SESSION_REVIEW", "CLAUDE_CODE_ENTRYPOINT",
     "CLAUDE_CODE_SHELL", "COLUMNS",
 ]
 

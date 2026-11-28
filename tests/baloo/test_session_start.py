@@ -22,7 +22,7 @@ def write(path, text):
 class SessionStart(unittest.TestCase):
     def setUp(self):
         self.dir = testkit.repo(self)
-        for key in ("BALOO_SESSION_REVIEW", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CONFIG_DIR"):
+        for key in ("BUNDERLOG_SESSION_REVIEW", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CONFIG_DIR"):
             os.environ.pop(key, None)
         os.environ["CLAUDE_PROJECT_DIR"] = self.dir
 
@@ -197,9 +197,9 @@ class SessionStart(unittest.TestCase):
     # review's session.
     def test_says_nothing(self):
         write(os.path.join(self.dir, ".about/adr/new.md"), "# New\n")
-        os.environ["BALOO_SESSION_REVIEW"] = "1"
+        os.environ["BUNDERLOG_SESSION_REVIEW"] = "1"
         self.assertEqual(self.start(), "")
-        del os.environ["BALOO_SESSION_REVIEW"]
+        del os.environ["BUNDERLOG_SESSION_REVIEW"]
         os.environ["CLAUDE_CONFIG_DIR"] = self.dir
         self.assertEqual(self.start(), "")
         del os.environ["CLAUDE_CONFIG_DIR"]

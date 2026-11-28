@@ -23,8 +23,10 @@ from urllib.parse import urlsplit, urlunsplit
 from bagheera import condense, names, settings
 
 # Set in a Session review's environment, so that its own end starts no review.
-# The name baloo's Hooks read too, so neither plugin acts in a review's own session.
-ENV = "BALOO_SESSION_REVIEW"
+# The name baloo's and louie's Hooks read too, so none of the three acts in a review's own
+# session. An install of theirs older than 0.81.6 reads BALOO_SESSION_REVIEW and speaks in the
+# review until it is updated: only tokens in a headless session, so the old name isn't set too.
+ENV = "BUNDERLOG_SESSION_REVIEW"
 
 _MIN_CHARS = 2_000  # a shorter conversation can't have settled a term or a decision
 _MAX_CHARS = 200_000  # of a longer one, the review reads the end
