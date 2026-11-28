@@ -597,6 +597,17 @@ def give(
     return "\n\n".join(text)
 
 
+def forget_session(data: str, session: str) -> None:
+    """Forgets which Guidelines the main thread of the session `session` was given, so each comes
+    whole again at its next signal: Claude Code's compaction of the context drops their text, which
+    the marks outlive."""
+    if data and session:
+        try:
+            os.remove(os.path.join(data, "guidelines", "shown", session))
+        except OSError:
+            pass
+
+
 def _write(path: str, text: str) -> None:
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:

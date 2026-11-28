@@ -57,6 +57,13 @@ class Names(Hook):
         self.assertIn(A, got)
         self.assertIn(B, got)
 
+    # Claude Code's compaction drops what was named and read, so each is named again after it.
+    def test_names_again_after_compaction(self):
+        self.assertIn(A, self.call("Read", "src/pay/charge.go"))
+        self.assertNamesNone("Read", "src/pay/charge.go")
+        run("session-start", stdin='{"session_id":"s1","source":"compact"}')
+        self.assertIn(A, self.call("Read", "src/pay/charge.go"))
+
     def test_names_nothing_where_none_is_due(self):
         # An ADR that names the files under `.about/`, so only their being the project's knowledge
         # keeps them from being named.

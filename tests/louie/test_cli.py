@@ -289,6 +289,19 @@ class SessionEnd(unittest.TestCase):
         self.assertEqual(read_(), "")
         self.assertIn("The python Guideline applies to", read_("sub2"))
 
+    # After Claude Code compacts the context, which drops the Guidelines' text, each is given
+    # again at its next signal, and the ADRs and PRDs named again too.
+    def test_compaction_gives_guidelines_again(self):
+        dir = in_repo(self)
+        write(os.path.join(dir, "a.py"), "x = 1\n")
+        read_ = json.dumps({"session_id": "c1", "tool_name": "Read",
+                            "tool_input": {"file_path": os.path.join(dir, "a.py")}})
+        self.assertIn("The python Guideline applies to", run("post-tool-use", stdin=read_)[1])
+        self.assertEqual(run("post-tool-use", stdin=read_)[1], "")
+        run("session-start", stdin='{"session_id":"c1","source":"startup"}')
+        self.assertEqual(run("post-tool-use", stdin=read_)[1], "")
+        run("session-start", stdin='{"session_id":"c1","source":"compact"}')
+        self.assertIn("The python Guideline applies to", run("post-tool-use", stdin=read_)[1])
 
 
 if __name__ == "__main__":

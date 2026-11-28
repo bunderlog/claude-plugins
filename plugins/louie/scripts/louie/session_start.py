@@ -14,9 +14,11 @@ from typing import Callable, List, Optional, TextIO
 
 from louie import (
     binlink,
-    repo,
+    guidelines,
     hook,
+    knowledge,
     names,
+    repo,
 )
 
 
@@ -98,6 +100,12 @@ def run_hook(event: str, stdin: str, stdout: TextIO, stderr: TextIO) -> int:
     if call is not None:
         try:
             session = hook.text(call, "session_id")
+            if hook.text(call, "source") == "compact":
+                # The compacted context holds none of the Guidelines', ADRs' and PRDs' text it was
+                # given: each is given or named again at its next signal.
+                data = os.environ.get("CLAUDE_PLUGIN_DATA", "")
+                guidelines.forget_session(data, session)
+                knowledge.forget_session(data, session)
         except hook.Mismatch:
             pass
     context = io.StringIO()

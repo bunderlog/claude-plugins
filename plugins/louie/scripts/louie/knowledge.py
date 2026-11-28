@@ -119,6 +119,17 @@ def for_file(data: str, session: str, root: str, rel: str) -> str:
     return "\n".join(lines)
 
 
+def forget_session(data: str, session: str) -> None:
+    """Forgets which ADRs and PRDs the session `session` was told of or read, so each is named
+    again: Claude Code's compaction of the context drops what was told and read, which the marks
+    outlive."""
+    if data and session:
+        try:
+            os.remove(_marks(data, session))
+        except OSError:
+            pass
+
+
 def _marks(data: str, session: str) -> str:
     return os.path.join(data, "about", "shown", session)
 
