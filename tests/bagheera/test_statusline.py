@@ -2,6 +2,7 @@ import dataclasses
 import json
 import os
 import re
+import shutil
 import time
 import unicodedata
 import unittest
@@ -356,13 +357,40 @@ class Work(unittest.TestCase):
         write(os.path.join(dir, "a"), "\n")
         self.assertEqual(statusline.work(dir, data), statusline.Work("main", 1, 0))
         write(os.path.join(dir, "b"), "\n")
-        with slow_git(self):
+        with slow_git(self), mock.patch.object(statusline, "_refresh") as refresh:
             start = time.monotonic()
             self.assertEqual(statusline.work(dir, data), statusline.Work("main", 1, 0))
             # Well short of the fake git's second, with room for a loaded machine: WAIT + 0.1 failed
             # once in a full run that took 56 s instead of 15.
             self.assertLess(time.monotonic() - start, 0.5)
             self.assertEqual(statusline.work(dir, testkit.tempdir(self)), statusline.Work())
+            self.assertEqual(refresh.call_count, 2)
+
+    # A git always slower than the line waits for still shows what finished in time, the branch,
+    # and a git run in the background with no such wait keeps the counts for the next draw (PRD
+    # status-line).
+    def test_always_slow(self):
+        dir = self.repo()
+        data = testkit.tempdir(self)
+        write(os.path.join(dir, "a"), "\n")
+        with slow_git(self, "status"), mock.patch.object(statusline, "_refresh") as refresh:
+            self.assertEqual(statusline.work(dir, data), statusline.Work("main", 0, 0))
+            refresh.assert_called_once_with(dir, data)
+            statusline.refresh(dir, data)
+            self.assertEqual(statusline.work(dir, data), statusline.Work("main", 1, 0))
+
+    # The background git is started once at a time for a folder, and runs the line's own code.
+    def test_refresh_started(self):
+        data = testkit.tempdir(self)
+        with mock.patch.object(statusline.subprocess, "Popen") as popen:
+            statusline._refresh("/w/shop", data)
+            statusline._refresh("/w/shop", data)
+            self.assertEqual(popen.call_count, 1)
+            args = popen.call_args[0][0]
+            self.assertEqual(args[-2:], ["/w/shop", data])
+            statusline.refresh_done("/w/shop", data)
+            statusline._refresh("/w/shop", data)
+            self.assertEqual(popen.call_count, 2)
 
     # They show grey one space after the branch, and stay when the details and the model go.
     def test_shown(self):
@@ -375,10 +403,16 @@ class Work(unittest.TestCase):
         self.assertNotIn("Opus", narrow)
 
 
-def slow_git(test):
-    """A git on the PATH that takes a second and does nothing, for the rest of the test's block."""
+def slow_git(test, only=""):
+    """A git on the PATH that takes a second and does nothing, for the rest of the test's block;
+    with `only`, a git that takes a second for that command and is git for the others."""
     bin = testkit.tempdir(test)
-    write(os.path.join(bin, "git"), "#!/bin/sh\nsleep 1\n")
+    if only:
+        real = shutil.which("git")
+        write(os.path.join(bin, "git"),
+              f'#!/bin/sh\nfor a; do [ "$a" = {only} ] && sleep 1; done\nexec {real} "$@"\n')
+    else:
+        write(os.path.join(bin, "git"), "#!/bin/sh\nsleep 1\n")
     os.chmod(os.path.join(bin, "git"), 0o755)
     return mock.patch.dict(os.environ, {"PATH": bin + os.pathsep + os.environ["PATH"]})
 

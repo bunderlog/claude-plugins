@@ -8,7 +8,7 @@ import time
 import unittest
 from unittest import mock
 
-from bagheera import cli, names, review
+from bagheera import cli, names, review, statusline
 from tests import testkit
 from tests.bagheera import commands
 from tests.bagheera.commands import PLUGIN, RUN, in_repo, run, start, write
@@ -141,7 +141,9 @@ class Line(unittest.TestCase):
         write(os.path.join(bin, "git"), "#!/bin/sh\nsleep 1\n", 0o755)
         os.environ["PATH"] = bin + os.pathsep + os.environ["PATH"]
         start = time.monotonic()
-        _, again, _ = run("status-line", stdin=stdin)
+        # The fake git prints nothing, which the background run would keep as the counts.
+        with mock.patch.object(statusline, "_refresh"):
+            _, again, _ = run("status-line", stdin=stdin)
         self.assertLess(time.monotonic() - start, 0.3)
         self.assertIn("main ±1", COLORS.sub("", again))
         self.assertEqual(COLORS.sub("", again), COLORS.sub("", first))

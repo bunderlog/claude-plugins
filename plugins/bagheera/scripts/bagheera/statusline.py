@@ -3,11 +3,13 @@ line command, and the command set in a project's settings."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
 import os
 import subprocess
+import sys
 import time
 import unicodedata
 from dataclasses import dataclass, field
@@ -508,6 +510,9 @@ def limits(in_: Input, data: str) -> None:
 
 # How long the line waits for git, in seconds, before it shows what it last got.
 WAIT = 0.15
+# How long the git started in the background, where the line's timed out, waits for it, in
+# seconds; past that a mark of it running counts as stale.
+REFRESH = 20.0
 # The file of the plugin's data folder that keeps what the line last got from git, by folder.
 COUNTS = "counts.json"
 
@@ -523,10 +528,12 @@ class Work:
     ahead: int = 0
 
 
-def work(folder: str, data: str) -> Work:
+def work(folder: str, data: str, wait: float = WAIT) -> Work:
     """What git says of the clone `folder` is in. It runs nothing that fetches, runs git's
-    commands side by side and waits for them at most WAIT, and past that gives what it last got in
-    `folder`, kept in the plugin's data folder `data`, or nothing."""
+    commands side by side and waits for them at most `wait`, and past that gives the branch where
+    that came in time, with the counts it last got in `folder`, kept in the plugin's data folder
+    `data`, or none; and starts the same commands in the background with no such wait, so the next
+    draw has the counts (PRD status-line)."""
     if not folder:
         return Work()
     base = ["git", "--no-optional-locks", "-C", folder]
@@ -544,7 +551,7 @@ def work(folder: str, data: str) -> Work:
                  for c in commands]
     except OSError:
         return Work()
-    deadline = time.monotonic() + WAIT
+    deadline = time.monotonic() + wait
     outs: List[Optional[Tuple[str, bool]]] = []
     for p in procs:
         try:
@@ -566,11 +573,24 @@ def work(folder: str, data: str) -> Work:
         except (OSError, ValueError):
             kept = {}
     if any(o is None for o in outs):
+        # Nothing ever kept the counts where git is always slower than the wait, so the line
+        # showed nothing, not even the branch that came in time: a git with no such wait in the
+        # background keeps them for the next draw.
+        if wait < REFRESH:
+            _refresh(folder, data)
         last = kept.get(folder)
-        if (isinstance(last, list) and len(last) == 3 and isinstance(last[0], str)
+        if not (isinstance(last, list) and len(last) == 3 and isinstance(last[0], str)
                 and all(isinstance(n, int) for n in last[1:])):
-            return Work(last[0], last[1], last[2])
-        return Work()
+            last = None
+        if outs[0] is not None and outs[1] is not None:
+            (name, named), (commit, _) = outs[0], outs[1]
+            if not named:
+                return Work()
+            branch = name or commit
+            if last and last[0] == branch:
+                return Work(branch, last[1], last[2])
+            return Work(branch)
+        return Work(last[0], last[1], last[2]) if last else Work()
     (name, named), (commit, _), (status, ok), *ahead = outs  # type: ignore[misc]
     if not named or not ok:
         return Work()
@@ -589,6 +609,52 @@ def work(folder: str, data: str) -> Work:
         except OSError:
             pass
     return got
+
+
+def refresh(folder: str, data: str) -> None:
+    """The background run `_refresh` starts: what git says of `folder`, waiting up to REFRESH,
+    kept in `data` for the line's next draw; it clears the mark of it running when done."""
+    try:
+        work(folder, data, REFRESH)
+    finally:
+        refresh_done(folder, data)
+
+
+def _running(folder: str, data: str) -> str:
+    """The file of `data` that marks a background git running for `folder`."""
+    key = hashlib.sha1(folder.encode("utf-8", "surrogateescape")).hexdigest()[:16]
+    return os.path.join(data, f"counts.{key}.running")
+
+
+def refresh_done(folder: str, data: str) -> None:
+    try:
+        os.remove(_running(folder, data))
+    except OSError:
+        pass
+
+
+def _refresh(folder: str, data: str) -> None:
+    """Starts `refresh` for `folder` in the background where none runs for it, and returns at
+    once; nothing without a data folder to keep what it gets."""
+    if not data:
+        return
+    mark = _running(folder, data)
+    try:
+        if time.time() - os.path.getmtime(mark) < REFRESH + 10:
+            return
+    except OSError:
+        pass
+    scripts = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); from bagheera import statusline; "
+            "statusline.refresh(sys.argv[2], sys.argv[3])")
+    try:
+        with open(mark, "w", encoding="utf-8") as f:
+            f.write(str(time.time()))
+        subprocess.Popen([sys.executable, "-E", "-s", "-c", code, scripts, folder, data],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        pass
 
 
 def _quote(s: str) -> str:
