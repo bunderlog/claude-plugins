@@ -25,8 +25,9 @@ such pull request carries the Verification's verdict on each acceptance criterio
 
 - Three Workflows in `plugins/louie/workflows/`, built in this order, a Release each: `verify`,
   `plan`, `implement`. Their stages run as louie's agents in `agents/` (`louie:verifier`,
-  `louie:planner`, `louie:implementer`), each given the Guidelines' index by the `SubagentStart`
-  Hook, and `louie:reviewer`, which only reads. Each stage takes what the person agreed from the Ticket and `.about/`, not from the
+  `louie:planner`, `louie:implementer`), the verifier given the Guidelines' index by the
+  `SubagentStart` Hook and the implementer reading the `testing` and `principles` Guidelines from
+  louie's folder, and `louie:reviewer`, which only reads. Each stage takes what the person agreed from the Ticket and `.about/`, not from the
   session's conversation.
 - A Ticket is a page in the tracker the project's `CLAUDE.md` or `AGENTS.md` names, read through
   its command-line client or connector, or `.about/tickets/<slug>.md` (ADR tickets). Its slug is the

@@ -106,7 +106,8 @@ the Ticket and the method.
 
 Rebase the worktree's HEAD onto the remote's default branch as it is now (`git fetch`, then
 `git rebase origin/<default>`), and read the commits it gained since the pull request's base:
-- resolve each conflict as the `principles.md` Guideline your context names says;
+- resolve each conflict as louie's `principles` Guideline says, read first: `guidelines/principles.md`
+  in louie's folder, found as `implement` finds `testing.md`;
 - remove from the pull request a change one of those commits already makes (a second link to the
   same page), in the pull request's commit that made it, folded in as a rework's fix is;
 - where keeping the Ticket's intent drops another's, with a textual conflict or without, stop
