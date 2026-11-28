@@ -180,6 +180,7 @@ def post_tool_use(text: str, stdout: TextIO) -> int:
         given_input = hook.object_(call, "tool_input")
         path = hook.text(given_input, "file_path")
         command = hook.text(given_input, "command")
+        cwd = hook.text(call, "cwd") or dir
     except (OSError, hook.Mismatch):
         return 0
     # The tool's response differs from tool to tool and isn't all documented: a field of another
@@ -200,7 +201,7 @@ def post_tool_use(text: str, stdout: TextIO) -> int:
         failed = event == "PostToolUseFailure"
         try:
             given = guidelines.for_command(
-                plugin, data, session, command, failed, output, guidelines.EVERY
+                plugin, data, session, command, failed, output, guidelines.EVERY, root, cwd
             )
         except OSError:
             given = ""

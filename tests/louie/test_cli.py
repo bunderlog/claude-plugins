@@ -231,5 +231,34 @@ class SessionEnd(unittest.TestCase):
         self.assertIn("The debugging Guideline applies to", out)
 
 
+    # A Bash command naming a file of a stack's kind in the repo gives that stack's Guideline, as a
+    # Read of it does, a failed one too; one naming a file outside the repo, a path that is no
+    # file, or only a folder gives none (ADR guidelines, PRD python).
+    def test_gives_guidelines_by_a_file_a_command_names(self):
+        dir = in_repo(self)
+        write(os.path.join(dir, "scripts", "a.py"), "x = 1\n")
+        outside = os.path.join(commands.outside_repo(self), "b.py")
+        write(outside, "y = 2\n")
+
+        def bash(session, command, cwd=dir, event="PostToolUse"):
+            stdin = json.dumps({
+                "session_id": session, "hook_event_name": event, "tool_name": "Bash",
+                "cwd": cwd, "tool_input": {"command": command},
+            })
+            code, out, err = run("post-tool-use", stdin=stdin)
+            self.assertEqual((code, err), (0, ""))
+            return out
+
+        self.assertIn("The python Guideline applies to", bash("s1", "sed -n 1,20p scripts/a.py"))
+        self.assertIn("The python Guideline applies to",
+                      bash("s2", "cat a.py | head -3", cwd=os.path.join(dir, "scripts")))
+        self.assertIn("The python Guideline applies to",
+                      bash("s3", "grep -n nope scripts/a.py", event="PostToolUseFailure"))
+        self.assertEqual(bash("s4", f"cat {outside}"), "")
+        self.assertEqual(bash("s5", "cat scripts/gone.py"), "")
+        self.assertEqual(bash("s6", "grep -rn x scripts/"), "")
+        self.assertEqual(bash("s1", "cat scripts/a.py"), "")
+
+
 if __name__ == "__main__":
     unittest.main()

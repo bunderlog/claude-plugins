@@ -1,6 +1,6 @@
 # Guidelines are files given by their task's signal or named where they fit, not skills
 
-Date: 2026-11-27
+Date: 2026-11-28
 
 A Guideline is a file of working rules in `plugins/louie/guidelines/`: `principles`, `design`,
 `testing`, `debugging` and `writing-for-agents` for any project, `ci` for a repo with a CI,
@@ -26,6 +26,11 @@ first time in a session that a signal of its subject or task comes:
   `CLAUDE.local.md`, `AGENTS.md`, a `.md` under `.claude/agents/`, `commands/` or `skills/`).
   Claude reads a file before it edits it, so the Guideline is in context before the first edit of
   it.
+- `PostToolUse` and `PostToolUseFailure` on Bash, for each file the command's text names that is a
+  file in the repo, from the folder the command ran in: the Guideline of its kind, as a Read of it
+  gives, for the same kinds. In auto mode Claude reads and changes files through Bash too (`cat`,
+  `sed -n`, `sed -i`, a heredoc script's path), and the Guideline then came only after the first
+  edit, or never. A folder searched (`grep -r`, `rg`) names no file, and gives none.
 - The same, but on an edit only: a package manager's manifest for `dependencies`, which a Read
   alone doesn't give, as a `package.json` is read for its scripts too; and a test for `testing`
   (`*_test.go`, `*.test.*`, `*.spec.*`, `test_*.py`, `*_test.py`, a `.robot` suite, a file of code
@@ -145,6 +150,14 @@ CI never gets `ci`'s line.
 - `tailwind`, the one stack's Guideline left for Claude to read (until 2026-11-23) — an eval
   found it read in every run, and each of its rules either kept without louie or not followed
   with it read: `cn()`, `cva` and no `dark:` beside the theme's tokens (PRD stack-guidelines).
+- A Bash command giving no stack Guideline (until 2026-11-28) — session 10e70e82 of 2026-11-22
+  read `.py` files 17 times through Bash and never with Read, and `python` came after its first
+  edit; the Bash Hook already ran after every command for `debugging`, `ci` and `dependencies`.
+- Only a command that reads a file (`cat`, `head`, `sed -n`, `grep` with a file) giving it —
+  closer to a Read, but it misses `sed -i` and a heredoc script's path, and the list of commands
+  needs keeping up.
+- Files of the kind in a search's output giving them too — a `grep -r` over a mixed repo gives
+  several stacks at once, for a question rather than work on a file.
 - Only the index line for `go` too (until 2026-11-16) — Claude read it before the first edit of a
   `.go` file in 0 of 17 sessions from 2026-10-17 to 2026-11-16 (PRD assessment).
 - Only the index line for `typescript`, `vue` and `testing` too (until 2026-10-07) — Claude read
@@ -209,8 +222,9 @@ CI never gets `ci`'s line.
 - `typescript` and `vue` come only after a Write that creates a file: a new component is written
   without them. `testing` comes after the first edit or Write of a test in a session, so that
   edit is made without it.
-- A file Claude reads with `cat` in Bash gives nothing: its Guideline comes with the first edit of
-  it, after that edit.
+- A file a Bash command names gives its Guideline after that command, one only listed or
+  committed (`ls`, `git add`) too; a file only a script finds by itself (a glob) or a search of a
+  folder turns up gives none until a command names it or Claude reads it.
 - Those late first edits cost little so far: from 2026-10-08 to 2026-10-31, the first edits of a
   file made before its Guideline came broke a rule a pattern can find (`any`, `enum`, a class, a
   Node built-in without `node:`, the Options API, untyped props) in 1 of 8, those made after it in

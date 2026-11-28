@@ -477,12 +477,14 @@ def _updates(p: Program) -> bool:
 
 def for_command(
     plugin: str, data: str, session: str, command: str, failed: bool, output: str,
-    on: Dict[str, bool],
+    on: Dict[str, bool], root: str = "", cwd: str = "",
 ) -> str:
     """What Claude is to be told of the Guidelines `on` whose task the Bash command `command` shows,
     `failed` where it exited with an error, after it printed `output` (see give): debugging for a
     run of tests or checks that failed, but one meant to fail (see _failure_meant), ci for a look
-    at a CI run that shows a failure, dependencies for a change to the dependencies."""
+    at a CI run that shows a failure, dependencies for a change to the dependencies; and the
+    Guideline of each file of the repo at `root` the command, run in `cwd`, names, as a Read of it
+    gives (ADR guidelines)."""
     found = programs(command)
     due = []
     if (
@@ -495,9 +497,33 @@ def for_command(
         due.append("ci")
     if any(_updates(p) for p in found):
         due.append("dependencies")
+    for rel in _named_files(command, root, cwd):
+        due += [n for n, f in BY_PATH.items() if f(rel)]
     short = " ".join(command.split())
     short = short if len(short) <= 80 else short[:79] + "…"
     return give(plugin, data, session, due, on, f"`{short}`, which you just ran", "$ " + short)
+
+
+# A word of a command that may be a file's path: no quote, space or shell operator in it.
+_WORD = re.compile(r"[^\s'\"`;|&<>()$]+")
+
+
+def _named_files(command: str, root: str, cwd: str) -> List[str]:
+    """Each file of the repo at `root` that a word of `command`, run in `cwd`, names, by its path
+    from `root`: in auto mode Claude reads and changes files through Bash as well as with Read.
+    A folder names none, so a search of a tree gives no Guideline until a file it found is named."""
+    if not root:
+        return []
+    base = cwd if os.path.isabs(cwd) else root
+    real_root = os.path.realpath(root)
+    out: List[str] = []
+    for word in dict.fromkeys(_WORD.findall(command)):
+        path = os.path.realpath(os.path.join(base, os.path.expanduser(word)))
+        rel = os.path.relpath(path, real_root)
+        if rel == ".." or rel.startswith(".." + os.sep) or not os.path.isfile(path):
+            continue
+        out.append(rel)
+    return out
 
 
 def give(

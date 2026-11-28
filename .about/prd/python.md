@@ -34,7 +34,7 @@ which on Windows decodes as cp1252.
   2. **An explicit encoding.** `open()` in text mode, `Path.read_text`/`write_text` and a
      `subprocess` call with `text=True` name `encoding="utf-8"`, or the encoding the data is in.
 - louie's `PostToolUse` Hook gives it whole, once a session, on a Read, Edit, Write or MultiEdit of
-  a `.py` or `.pyi` file in the repo, and logs it in `guidelines/guidelines.log`, as `go` on a
+  a `.py` or `.pyi` file in the repo, or a Bash command that names one (ADR guidelines), and logs it in `guidelines/guidelines.log`, as `go` on a
   `.go` file.
 - Session start's index doesn't name it, as for `go`: the Hook gives it.
 - The verifier is given it, as it is the other Guidelines that fit the repo, where the repo holds a
@@ -71,6 +71,11 @@ which on Windows decodes as cp1252.
 - A Read of a `.pyi` file gives it as a `.py` file does; a Read of a `.pyx`, `.ipynb` or
   `pyproject.toml` file gives no `python`.
 - A Read of a `.py` file outside the repo gives no `python`.
+- A Bash command naming a `.py` file in the repo (`sed -n 1,20p scripts/a.py`, run from the repo's
+  root or a folder in it) gives `python` as a Read of it does, a failed one too; a command naming
+  a `.py` file outside the repo, a `.py` path that is no file, or only a folder (`grep -rn x
+  scripts/`) gives none.
+  → test: tests/louie/test_cli.py "test_gives_guidelines_by_a_file_a_command_names"
 - Session start's index names no `python` line, in a repo with `.py` files or without.
 - The verifier's start gives a `python` line in a repo with a `.py` file, here among them, and none
   in a repo whose only `.py` files are under `node_modules/` or `dist/`.
