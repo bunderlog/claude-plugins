@@ -2,6 +2,27 @@
 
 The marketplace's Releases, newest first.
 
+## 0.81.0 — 2026-11-28
+
+### bagheera
+
+#### Fixes
+
+- bagheera: the Assessment counts a stack Guideline only by edits in the session's repo (4eaa919)
+- bagheera: no-secrets-in-context denies a script in a here-document that shows an Env file (f9b573c)
+- bagheera: no-secrets-in-context no longer fails on a script whose text holds a range like [t-\] (b70422b)
+- bagheera: a Check that fails no longer keeps the Checks after it from refusing the call (709e7b0)
+
+### louie
+
+#### Features
+
+- louie: a Bash command that names a stack's file gives its Guideline, as a Read of it does (b0a3a72)
+
+#### Fixes
+
+- bagheera: no-secrets-in-context denies a script in a here-document that shows an Env file (f9b573c)
+
 ## 0.80.0 — 2026-11-28
 
 ### louie
