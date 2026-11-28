@@ -54,6 +54,11 @@ def guideline(name, file):
             f"follow it for the rest of this session:\n\n# {name}\n")
 
 
+# The session start louie's and an earlier baloo's Hook print, each told apart by its first line.
+LOUIE_START = given("Guidelines, the plugin's working rules", event="SessionStart")
+BALOO_START = given("baloo:\nADRs, each .about/adr/<name>.md:", event="SessionStart")
+
+
 def hathi(check):
     """What a Git hook running `hathi` prints for the Check `check` it failed."""
     return f"{check}: \"Add x\" is not `type(scope): description`; run: hathi explain {check}"
@@ -345,6 +350,7 @@ class Assess(unittest.TestCase):
         ts = os.path.join(self.root, "src/a.ts")
         self.session(
             "s1",
+            LOUIE_START,
             call("r1", "Read", {"file_path": ts}, "2026-11-10T09:00:00.000Z"),
             result("r1", at="2026-11-10T09:00:00.000Z"),
             given(guideline("typescript", "src/a.ts"), "2026-11-10T09:00:01.000Z"),
@@ -353,6 +359,7 @@ class Assess(unittest.TestCase):
         )
         self.session(
             "s2",
+            LOUIE_START,
             call("e1", "Edit", {"file_path": ts}, "2026-11-10T09:00:00.000Z"),
             result("e1", at="2026-11-10T09:00:00.000Z"),
             given(guideline("typescript", "src/a.ts"), "2026-11-10T09:00:01.000Z"),
@@ -377,6 +384,24 @@ class Assess(unittest.TestCase):
         self.assertIn("  go: 1 (0), before the first edit of its files 0 of 0 (0 of 0)", report)
         self.assertNotIn("  testing:", report)
 
+    # Only a session with louie on can get a Guideline from its Hook before an edit; one without,
+    # such as one an earlier baloo gave it in, counts no edit (PRD assessment).
+    def test_a_guideline_before_an_edit_counts_only_where_louie_is_on(self):
+        ts = os.path.join(self.root, "src/a.ts")
+        for session, start, giver in (("s1", LOUIE_START, "louie"), ("s2", BALOO_START, "baloo")):
+            self.session(
+                session,
+                start,
+                call("r1", "Read", {"file_path": ts}, "2026-11-10T09:00:00.000Z"),
+                result("r1", at="2026-11-10T09:00:00.000Z"),
+                given(giver + guideline("typescript", "src/a.ts")[len("louie"):],
+                      "2026-11-10T09:00:01.000Z"),
+                call("e1", "Edit", {"file_path": ts}, "2026-11-10T09:01:00.000Z"),
+                result("e1", at="2026-11-10T09:01:00.000Z"),
+            )
+        self.assertIn("  typescript: 2 (0), before the first edit of its files 1 of 1 (0 of 0)",
+                      self.report())
+
     # A Hook's context Claude Code cut to a preview, as it does past 10,000 characters, gives
     # Claude none of the Guidelines it names in full, and counts none in the context.
     def test_a_guideline_in_a_cut_context_is_not_in_it(self):
@@ -387,6 +412,7 @@ class Assess(unittest.TestCase):
                + "\n...\n</persisted-output>")
         self.session(
             "s1",
+            LOUIE_START,
             call("w1", "Write", {"file_path": ts}, "2026-11-10T09:00:00.000Z"),
             result("w1", at="2026-11-10T09:00:00.000Z"),
             given(cut, "2026-11-10T09:00:01.000Z"),
@@ -401,6 +427,7 @@ class Assess(unittest.TestCase):
         py = os.path.join(self.root, "src/a.py")
         self.session(
             "s1",
+            LOUIE_START,
             call("r1", "Read", {"file_path": py}, "2026-11-10T09:00:00.000Z"),
             result("r1", at="2026-11-10T09:00:00.000Z"),
             given(guideline("python", "src/a.py"), "2026-11-10T09:00:01.000Z"),
@@ -409,6 +436,7 @@ class Assess(unittest.TestCase):
         )
         self.session(
             "s2",
+            LOUIE_START,
             call("e1", "Edit", {"file_path": os.path.join(self.root, "src/b.py")},
                  "2026-11-10T09:00:00.000Z"),
             result("e1", at="2026-11-10T09:00:00.000Z"),
@@ -422,6 +450,7 @@ class Assess(unittest.TestCase):
         py = os.path.join(self.root, "src/a.py")
         self.session(
             "s1",
+            LOUIE_START,
             call("w1", "Write", {"file_path": os.path.join(testkit.tempdir(self), "scratch.py")},
                  "2026-11-10T09:00:00.000Z"),
             result("w1", at="2026-11-10T09:00:00.000Z"),
@@ -433,6 +462,7 @@ class Assess(unittest.TestCase):
         )
         self.session(
             "s2",
+            LOUIE_START,
             call("w1", "Write", {"file_path": os.path.join(testkit.tempdir(self), "scratch.py")},
                  "2026-11-10T09:00:00.000Z"),
             result("w1", at="2026-11-10T09:00:00.000Z"),
