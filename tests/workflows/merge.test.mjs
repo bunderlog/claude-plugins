@@ -125,6 +125,15 @@ test('merge merges a reworked pull request at the full sha the remote reports, n
   assert.match(calls.find((c) => c.label === 'rework 1').prompt, /its head c1, its base m0\./)
 })
 
+test('merge puts the review and the rework each in a phase of its own, not the rebase\'s', async () => {
+  const { calls } = await run('merge', '1', stages({ verifications: [fail(1), pass] }))
+  const phases = Object.fromEntries(calls.map((c) => [c.label, c.phase]))
+  assert.equal(phases.rebase, 'Rebase')
+  assert.equal(phases.review, 'Review')
+  assert.equal(phases['review 1'], 'Review')
+  assert.equal(phases['rework 1'], 'Rework')
+})
+
 test('merge merges nothing on a Verification that passed with a verifier returning nothing, a criterion not checked or none found', async () => {
   const silent = { ...pass, not_checked: ['Glossary: the verifier returned nothing'] }
   const none = { ...pass, criteria: [] }

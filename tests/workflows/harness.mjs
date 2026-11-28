@@ -9,7 +9,7 @@ const WORKFLOWS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'plu
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
 
 // run('implement', args, { agent(prompt, opts), workflow(name, args) }) → the script's return value
-// and every agent() call it made, as { label, agentType, prompt }.
+// and every agent() call it made, as { label, agentType, phase, prompt }.
 export async function run(name, args, { agent = () => null, workflow = () => null } = {}) {
   const source = readFileSync(join(WORKFLOWS, `${name}.js`), 'utf8').replace('export const meta', 'const meta')
   const calls = []
@@ -17,7 +17,7 @@ export async function run(name, args, { agent = () => null, workflow = () => nul
   const result = await body(
     args,
     async (prompt, opts = {}) => {
-      calls.push({ label: opts.label, agentType: opts.agentType, prompt })
+      calls.push({ label: opts.label, agentType: opts.agentType, phase: opts.phase, prompt })
       return agent(prompt, opts)
     },
     async (thunks) => Promise.all(thunks.map((t) => t().catch(() => null))),
