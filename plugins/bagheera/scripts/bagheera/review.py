@@ -607,6 +607,10 @@ def decide(root: str, data: str, review: str, id: str, decision: str) -> str:
     if at < 0:
         raise Error(f"no proposal {id} in {names.PROPOSALS}{review}.md")
     it = all_items[at]
+    # Once accepted or rejected, it is decided, and a second decision would count it twice; where
+    # the log and its file disagree, the decision is still to be put right.
+    if not it.pending and not it.mismatch:
+        raise Error(f"{id} is {it.decision} already")
     if decision == DEFERRED and it.deferred >= _MAX_DEFERRED:
         raise Error(f"{id} was deferred {it.deferred} times already: accept or reject it")
     if decision == ACCEPTED_EDITED and it.applied == "":

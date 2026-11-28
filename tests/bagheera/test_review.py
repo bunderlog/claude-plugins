@@ -488,6 +488,19 @@ class Decide(unittest.TestCase):
         self.assertEqual(read(folder, "session-review.log").count("\t"), 6)
 
 
+    # A Proposal accepted or rejected is decided: deciding it again is refused, so the log holds
+    # one decision for it; one the log and its file disagree on can still be put right.
+    def test_a_decided_proposal_is_not_decided_again(self):
+        root, data = repo_with(self), testkit.tempdir(self)
+        review.decide(root, data, "R1", "P2", review.REJECTED)
+        with self.assertRaises(review.Error) as caught:
+            review.decide(root, data, "R1", "P2", review.ACCEPTED)
+        self.assertIn("P2 is rejected already", str(caught.exception))
+        self.assertIn("accepted, but its After is not in", review.decide(root, data, "R1", "P1", review.ACCEPTED))
+        review.decide(root, data, "R1", "P1", review.REJECTED)
+        self.assertEqual(read(os.path.dirname(review._log_file(data)), "session-review.log").count("\n"), 3)
+
+
 class Repo(unittest.TestCase):
     # Without an origin, the log names the repo by its root.
     def test_repo(self):

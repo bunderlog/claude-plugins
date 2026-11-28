@@ -236,12 +236,16 @@ class Assess(unittest.TestCase):
             ["2026-11-01T10:00:00Z", repo, "R", "P3", "glossary", "add", "rejected"],
             ["2026-09-20T10:00:00Z", repo, "Q", "P1", "inbox", "add", "deferred"],
             ["2026-11-01T10:00:00Z", "other", "R", "P4", "inbox", "add", "accepted"],
+            # A Proposal decided again, as an earlier Release let, counts by its last decision.
+            ["2026-11-02T10:00:00Z", repo, "R", "P3", "glossary", "add", "rejected"],
+            ["2026-11-01T10:00:00Z", repo, "R", "P5", "adr", "add", "accepted"],
+            ["2026-11-02T10:00:00Z", repo, "R", "P5", "adr", "add", "rejected"],
         ]
         write(os.path.join(self.data, "session-review", "session-review.log"),
               "".join("\t".join(f) + "\n" for f in lines))
         report = self.report()
         self.assertIn("  accepted: 2 (0)", report)
-        self.assertIn("  rejected: 1 (0)", report)
+        self.assertIn("  rejected: 2 (0)", report)
         self.assertIn("  deferred: 0 (1)", report)
         self.assertIn("  Inbox items added: 1 (0)", report)
 

@@ -607,8 +607,14 @@ def _reviews(data: str, rs: List[Dict[str, Any]], since: str, before: str, now: 
     repos = {r.get("repo", "") for r in rs}
     cur: Dict[str, int] = {}
     old: Dict[str, int] = {}
-    for d in review.log(data):
+    logged = review.log(data)
+    # A Proposal counts by its last decision, each deferral besides: an earlier Release let one be
+    # decided again.
+    last = {(d.repo, d.review, d.id): i for i, d in enumerate(logged) if d.decision != review.DEFERRED}
+    for i, d in enumerate(logged):
         if d.repo not in repos:
+            continue
+        if d.decision != review.DEFERRED and last[(d.repo, d.review, d.id)] != i:
             continue
         w = cur if d.at[:10] >= since else old if d.at[:10] >= before else None
         if w is None:
