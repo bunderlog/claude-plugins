@@ -2,6 +2,18 @@
 
 The marketplace's Releases, newest first.
 
+## 0.80.0 — 2026-11-28
+
+### louie
+
+#### Features
+
+- louie: /louie:verify names a source it read nothing of, and lists what each verifier read (c55de71)
+
+#### Fixes
+
+- louie: /louie:merge's rebase reads the principles Guideline it resolves conflicts by (37bcdf5)
+
 ## 0.79.0 — 2026-11-28
 
 ### bagheera
