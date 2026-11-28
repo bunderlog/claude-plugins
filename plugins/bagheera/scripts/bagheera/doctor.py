@@ -75,12 +75,6 @@ def run(stdout: TextIO, stderr: TextIO) -> int:
     except (OSError, ValueError) as e:
         problems.append(f"{e}: fix it so Claude Code reads its deny rules")
 
-    if root and os.path.lexists(os.path.join(root, names.OLD_CONFIG)):
-        problems.append(
-            f"{os.path.join(root, names.OLD_CONFIG)} is no longer read: baloo has no settings of its "
-            "own, so remove it"
-        )
-
     if root:
         problems += _left_in_local(dir)
         if not setup.started(root):

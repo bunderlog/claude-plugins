@@ -1,5 +1,5 @@
 """The plugin's Guidelines, the files in its guidelines/ (ADR guidelines): which fit a repo, what
-session start tells Claude of the ones the Config turns on, which file the Read tool may read
+session start tells Claude of the ones that fit, which file the Read tool may read
 without asking, and which reach Claude by the file it works on."""
 
 from __future__ import annotations

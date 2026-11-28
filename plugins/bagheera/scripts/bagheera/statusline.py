@@ -372,7 +372,7 @@ class Layout:
 
 
 def default() -> Layout:
-    """The Layout where the Config sets none: every bar, at the thresholds of ADR status-line; a
+    """The Layout the line draws, no file setting one: every bar, at the thresholds of ADR status-line; a
     new one each time, so a change to one is no other's."""
     return Layout(
         list(BARS),

@@ -233,8 +233,8 @@ _RUN_IT_YOURSELF = (
 
 
 def pre_tool_use(text: str, stdout: TextIO) -> int:
-    """The PreToolUse Hook of the Checks a Hook runs (ADR checks): it runs the ones the Config turns
-    on, and denies the call when one would. It says nothing of input it can't read, or where a Check
+    """The PreToolUse Hook of the Checks a Hook runs (ADR checks): it runs each of them, and denies
+    the call when one would. It says nothing of input it can't read, or where a Check
     raises, and Claude Code runs the call as usual; a Check that raises is kept for doctor."""
     call = _tool_call(text)
     try:

@@ -325,7 +325,6 @@ def run(root: str, add_hathi: Optional[bool]) -> Result:
     mise = os.path.join(root, "mise.toml")
     if hathi and os.path.exists(mise):
         put("mise.toml", _pin_in(_read(mise), hathi_version))
-    put(names.OLD_CONFIG, None)
     local = _json(os.path.join(root, names.LOCAL_SETTINGS))
     kept = {k: v for k, v in local.items() if k not in baloo_local(local)}
     if kept != local:
