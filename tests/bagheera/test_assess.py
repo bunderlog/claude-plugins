@@ -416,6 +416,30 @@ class Assess(unittest.TestCase):
         self.assertIn("  python: 1 (0), before the first edit of its files 1 of 2 (0 of 0)",
                       self.report())
 
+    # A file of a Guideline's kind outside the repo, such as a script in a scratch folder, gives no
+    # Guideline (ADR guidelines), so its edit is not the first edit the Guideline is counted by.
+    def test_an_edit_outside_the_repo_is_not_counted(self):
+        py = os.path.join(self.root, "src/a.py")
+        self.session(
+            "s1",
+            call("w1", "Write", {"file_path": os.path.join(testkit.tempdir(self), "scratch.py")},
+                 "2026-11-10T09:00:00.000Z"),
+            result("w1", at="2026-11-10T09:00:00.000Z"),
+            call("r1", "Read", {"file_path": py}, "2026-11-10T09:01:00.000Z"),
+            result("r1", at="2026-11-10T09:01:00.000Z"),
+            given(guideline("python", "src/a.py"), "2026-11-10T09:01:01.000Z"),
+            call("e1", "Edit", {"file_path": py}, "2026-11-10T09:02:00.000Z"),
+            result("e1", at="2026-11-10T09:02:00.000Z"),
+        )
+        self.session(
+            "s2",
+            call("w1", "Write", {"file_path": os.path.join(testkit.tempdir(self), "scratch.py")},
+                 "2026-11-10T09:00:00.000Z"),
+            result("w1", at="2026-11-10T09:00:00.000Z"),
+        )
+        self.assertIn("  python: 1 (0), before the first edit of its files 1 of 1 (0 of 0)",
+                      self.report())
+
     def test_workflows_run_and_how_they_ended(self):
         self.session(
             "s1",

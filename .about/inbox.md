@@ -135,3 +135,14 @@ agents name the Jira server's tools. Not checked in a run. Settled by a run on a
 no `jira` client, and, if it fails, by the skill that starts the Workflow reading the Ticket in the
 main session, which has the connectors, and handing its text to the Workflow; where Tickets are
 kept stays as ADR tickets has it.
+
+## The Assessment counts a Guideline "never" in sessions before it shipped
+
+2026-11-28 · session on the Assessment's Guideline figures
+
+`assess.py`'s `_guidelines` counts a session that edited a file of a Guideline's kind as "never"
+even where louie had no such Guideline yet: of `python`'s 0 of 10 recounted on 2026-11-28, 9
+sessions predate 0.71.0 (2026-11-21), which shipped `python`, and `go` had no Hook before
+2026-11-16. The figure then reads as a delivery that fails where there was nothing to deliver.
+Settled by counting a Guideline only in sessions whose louie had it (the record's version, or
+louie's own in the session start text), or by deciding a 30-day window outgrows it soon enough.

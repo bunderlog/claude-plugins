@@ -63,7 +63,7 @@ figures in it, so that decision can be about a part of any of them.
     prints whole in every session are not counted.
     For a Guideline a Read of its file kind gives or Claude reads (ADR guidelines: `go` for `.go`,
     `typescript`, `vue`, `writing-for-agents`), whether it was in the context before the session's
-    first edit of such a file; `testing` and `dependencies` come after their first edit by design,
+    first edit of such a file in its repo, as the Hook gives none for a file outside it; `testing` and `dependencies` come after their first edit by design,
     so for them and the rest only the sessions they came in;
   - each of louie's Workflows run (`plan`, `implement`, `verify`), a Workflow tool call running one,
     and how it ended as the task-notification of that run's task says (completed, failed,
@@ -165,6 +165,10 @@ figures in it, so that decision can be about a part of any of them.
 - A session whose Write of a `.ts` file got louie's Hook context cut by Claude Code to a preview
   naming `principles` counts `typescript` "0 of 1" and no session for `principles`.
   → test: tests/bagheera/test_assess.py "test_a_guideline_in_a_cut_context_is_not_in_it"
+- A session that writes a `.py` file outside its repo, then reads and edits one in it after
+  louie's Hook gave `python`, and one that only writes a `.py` file outside it, count `python`
+  "1 of 1".
+  → test: tests/bagheera/test_assess.py "test_an_edit_outside_the_repo_is_not_counted"
 - A session that ran louie's `verify` Workflow, whose task-notification says it completed, and one
   that ran `plan` with no task-notification, count `verify` 1 run, completed 1, and `plan` 1 run,
   no end 1.

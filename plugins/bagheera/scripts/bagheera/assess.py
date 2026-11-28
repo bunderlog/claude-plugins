@@ -22,7 +22,7 @@ LABELS = "labels.jsonl"
 BACKFILLED = "backfilled"
 # The figures a Release added after the first records, each a field of a record; a mark per
 # figure, `recounted-<figure>`, says the records without it were counted again (PRD assessment).
-ADDED = ("hathi", "guidelines", "workflows")
+ADDED = ("hathi", "guidelines", "workflows", "guidelines_in_repo")
 RECOUNTED = "recounted-"
 
 REAL, FALSE = "real", "false"
@@ -118,7 +118,12 @@ def _count(session: str, transcript: str, root: str) -> Optional[Dict[str, Any]]
         "index": _index(root, reads, facts.edits),
         "session_start": facts.session_start,
         "hathi": [{"check": h.check, "followed": h.followed} for h in hathi],
-        "guidelines": _guidelines(facts.guidelines, facts.reads, facts.edits),
+        # Only an edit in the repo, as louie's Hook gives a Guideline only for a file there (ADR
+        # guidelines); the mark has the records counted before it, with a scratch file's edit as
+        # the first, counted again.
+        "guidelines": _guidelines(facts.guidelines, facts.reads,
+                                  [(t, p) for t, p in facts.edits if _relative(root, p) is not None]),
+        "guidelines_in_repo": True,
         "workflows": [
             {"name": n, "end": end, "agents": _agents(folder, run)} for n, end, run in facts.workflows
         ],
