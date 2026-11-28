@@ -2,6 +2,14 @@
 
 The marketplace's Releases, newest first.
 
+## 0.78.1 — 2026-11-28
+
+### bagheera
+
+#### Fixes
+
+- bagheera: the SessionEnd Hook no longer fails with "Hook cancelled" when Claude Code exits (db27a89)
+
 ## 0.78.0 — 2026-11-27
 
 ### louie
