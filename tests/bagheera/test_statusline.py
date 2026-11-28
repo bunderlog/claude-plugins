@@ -3,6 +3,7 @@ import json
 import os
 import re
 import time
+import unicodedata
 import unittest
 from unittest import mock
 
@@ -196,6 +197,19 @@ class Render(unittest.TestCase):
         self.assertEqual(got, "a-very-long-branch-name-that-fills-the-line")
         self.assertEqual(default().render(Input(), "", 120).strip(), "")
         self.assertLessEqual(statusline._visible(default().render(usage(), "", 120)), 116)
+
+    # A wide character, such as a CJK one in the folder's name, takes two columns, and the line
+    # still fits.
+    def test_wide(self):
+        def columns(s):
+            return sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in plain(s))
+
+        in_ = usage(MODEL)
+        in_.project_dir = "/w/" + "项" * 19
+        for width in (80, 120):
+            line = default().render(in_, "main", width)
+            self.assertLessEqual(columns(line), width - 4, (width, plain(line)))
+        self.assertIn("项" * 19, plain(default().render(in_, "main", 200)))
 
     # Before the first reply the context shows 0%.
     def test_empty_context(self):

@@ -9,6 +9,7 @@ import re
 import os
 import subprocess
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -267,7 +268,24 @@ _COLOR_CODES = re.compile(r"\x1b\[[0-9;]*m")
 
 def _visible(s: str) -> int:
     """How many columns `s` takes, its colors left out."""
-    return len(_COLOR_CODES.sub("", s))
+    return _width(_COLOR_CODES.sub("", s))
+
+
+def _width(s: str) -> int:
+    """How many columns the terminal gives `s`: two for a wide character, such as a CJK one, none
+    for a combining mark."""
+    return sum(0 if unicodedata.combining(c) else 2 if unicodedata.east_asian_width(c) in "WF"
+               else 1 for c in s)
+
+
+def _cut(s: str, columns: int) -> str:
+    """The start of `s` that takes at most `columns`, at least its first character."""
+    out = s[:1]
+    for c in s[1:]:
+        if _width(out + c) > columns:
+            break
+        out += c
+    return out
 
 
 # The columns Claude Code keeps free beside the status line, two on each side; it cuts a longer one
@@ -358,8 +376,7 @@ class Layout:
             over = _visible(left) + len(_GAP) + _visible(mid) - width
             if r:
                 over += len(_GAP) + _visible(r)
-            keep = max(1, len(folder) - over - 1)
-            left = left_of(folder[:keep] + "…")
+            left = left_of(_cut(folder, max(1, _width(folder) - over - 1)) + "…")
         if not fits(mid):
             mid = ""
         gap = len(_GAP) if left else 0
