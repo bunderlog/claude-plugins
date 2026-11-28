@@ -2,6 +2,15 @@
 
 The marketplace's Releases, newest first.
 
+## 0.81.5 — 2026-11-29
+
+### bagheera
+
+#### Fixes
+
+- bagheera: setup keeps a repo's tracked .githooks/ where husky left .husky/_ behind (92c4025)
+- bagheera: an absolute core.hooksPath to the repo's own hook folder counts as Git hooks on (19b1893)
+
 ## 0.81.4 — 2026-11-28
 
 ### bagheera
