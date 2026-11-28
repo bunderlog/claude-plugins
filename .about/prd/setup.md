@@ -91,7 +91,7 @@ machine with no mise, adding `hathi` needs no tool installed by hand.
     `hathi`, what checks Secrets, and what an earlier baloo left that the run removed.
 - It keeps what the project already has: its other settings, the rest of `CLAUDE.md`, the README
   and `.gitignore`, its hook lines and their order. It removes only what an earlier baloo wrote: its
-  Git hooks in `.git/hooks`, a committed `outputStyle`, `.claude/baloo.yml`, and in the clone's
+  Git hooks in `.git/hooks`, a committed `outputStyle`, and in the clone's
   `settings.local.json` the `statusLine` and `outputStyle` `doctor` already names as baloo's.
 - It installs each plugin `doctor` names not installed for the repo, `claude plugin install
   <name>@bunderlog --scope project` run in the repo, and updates each it names older than the
@@ -181,8 +181,8 @@ machine with no mise, adding `hathi` needs no tool installed by hand.
 - In a repo whose `.claude/settings.json` has its own `permissions.allow` and `env`, both stay as
   they were.
 - In a repo with Git hooks an earlier baloo wrote (`# managed by baloo`), a committed
-  `outputStyle`, `.claude/baloo.yml` and baloo's `statusLine` in `settings.local.json`, it removes
-  all four; a `statusLine` of the person's own there stays.
+  `outputStyle` and baloo's `statusLine` in `settings.local.json`, it removes all three; a
+  `statusLine` of the person's own there stays.
 - In a repo whose `CLAUDE.md` holds other text, the text stays, and one `@.hathi.yml` line is
   added.
 - Run a second time, the script leaves every file's content as the first run left it.

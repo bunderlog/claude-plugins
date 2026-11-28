@@ -65,8 +65,7 @@ commit-checks-to-hathi; and `hathi doctor` reports no problem in each that has `
   runs the one command (PRD setup), or the person does; no plugin's Hook does.
 - Setting a project up removes what baloo wrote before: its Git hooks in `.git/hooks` (each begins
   with the line `# managed by baloo`) or its line in husky's, a committed `outputStyle`, and a
-  `statusLine` or `outputStyle` in the clone's `.claude/settings.local.json`, and
-  `.claude/baloo.yml`, which baloo reads no longer (PRD no-config).
+  `statusLine` or `outputStyle` in the clone's `.claude/settings.local.json`.
 - A project that wants its formatter run on Claude's edits commits its own `PostToolUse` Hook on
   Edit, Write and MultiEdit in `.claude/settings.json`, running the formatter on the edited file.
 - First by hand, from this list; bagheera's setup skill does the same once it ships, and when the
@@ -93,7 +92,7 @@ commit-checks-to-hathi; and `hathi doctor` reports no problem in each that has `
   baloo on, the deny rules, attribution off, no `statusLine` or `outputStyle`; the import in
   `CLAUDE.md`; `.hathi.yml` with its types, where it has `hathi`; the hook folder with `hathi check
   <hook>` in each hook; the command in the README; `.about/proposals/` and
-  `.claude/worktrees/` in `.gitignore`; the exact `hathi` pin; the ADR; and no `.claude/baloo.yml`.
+  `.claude/worktrees/` in `.gitignore`; the exact `hathi` pin; and the ADR.
   Checked by hand.
 - In a fresh clone of a set-up project with `hathi`, after the README's command, a commit with the
   message `wip` and a commit that adds a made-up AWS access key ID (`AKIA` and 16 random

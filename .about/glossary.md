@@ -238,7 +238,7 @@ _In code_: a Plan's `assumptions`
 
 ## Retired terms
 
-- **Config** — `.claude/baloo.yml`, a repo's settings for the plugin, each Check and Guideline
+- **Config** — a repo's settings file for the plugin, each Check and Guideline
   turned on by a key of its own, until 2026-11-10; Claude Code's settings are the only switch now
   (ADR config).
 - **Format on edit** — the plugin's run of the formatter the Config named on each file Claude

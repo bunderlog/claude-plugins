@@ -1,6 +1,6 @@
 # This repo is set up as any project is: its Git hooks in `.githooks/` run `hathi`
 
-Date: 2026-11-10
+Date: 2026-11-28
 
 This repo is set up by PRD project-setup like any project that uses the plugins: its Git hooks are
 the scripts in `.githooks/`, each running `hathi check <hook>` as `hathi hooks print` prints it,
@@ -10,8 +10,7 @@ hooks on once with `git config core.hooksPath .githooks`, as the README says.
 
 It moved off what baloo wrote on 2026-11-09: the Git hooks baloo wrote into `.git/hooks`, which ran
 `hathi` through `git-hook-commands` and baloo's own `no-stale-adr-date`; the committed
-`outputStyle`; and the Status line baloo set in `.claude/settings.local.json`. `.claude/baloo.yml`
-went on 2026-11-10, once baloo read it no longer (PRD no-config).
+`outputStyle`; and the Status line baloo set in `.claude/settings.local.json`.
 
 ## Considered options
 

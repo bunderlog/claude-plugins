@@ -1,6 +1,6 @@
 # A Verification is louie's verifier, one per source, run by the `verify` Workflow when asked
 
-Date: 2026-11-22
+Date: 2026-11-28
 
 A change can depart from what the project agreed (an ADR, a glossary term, a Guideline's rule, an
 Ticket's or PRD's acceptance criteria) without breaking a test, and the session that wrote it is the
@@ -66,6 +66,10 @@ starts without the index and does the same.
   command, commit format and tracker.
 - Bugs too — one run instead of two, but a copy of the code review in a longer prompt; inside
   `implement` the reviewer is an agent of its own for that reason.
+- `louie:reviewer` as a fifth agent in the `verify` Workflow, or a bug-hunting command of louie's
+  own (rejected 2026-11-24) — one report in a schema for agreements and bugs, but one more agent in
+  every run, and Claude Code's `/code-review` already hunts bugs outside `implement` and `merge`;
+  checking a change by hand is `/louie:verify` and `/code-review` both.
 - Claude Code's own code review as `implement`'s review — no setup, but its answer is prose the
   script can't decide on, where the reviewer's is a schema of findings, each a bug or not.
 - The verifier on the user's model, as the Session review is (until 2026-11-22) — no setting to

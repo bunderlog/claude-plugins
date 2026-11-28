@@ -1,14 +1,17 @@
 # A Session review proposes, after each session, what it settled but nobody wrote down
 
-Date: 2026-11-12
+Date: 2026-11-28
 
 A session often settles a term or a decision that nobody records, and it is lost when the session
-closes. In every repo with baloo on, the `SessionEnd` Hook runs the plugin's
-`session-end`, which starts a Session review and returns at once: a separate headless `claude -p`,
+closes. In every repo with bagheera on, its `SessionEnd` Hook runs the plugin's
+`session-end`, which only starts a detached process of the plugin's, handing it the session's id
+and Transcript's path, and returns at once: Claude Code cancels a Hook still running when it exits
+("Hook cancelled"), and reading a 39 MB Transcript took the Hook about a second (until 0.78.1).
+That process reads the Transcript and starts the Session review: a separate headless `claude -p`,
 detached so that Claude Code's exit never waits for it, run at the repo's root with the `glossary`
-and `adr` skills. It loads the plugin from its own folder too, since the review's session may not
-have it otherwise, as where the ended session had it from `--plugin-dir`. It has no switch of its
-own: turning baloo off turns it off (PRD no-config).
+and `adr` skills. It loads baloo, whose skills those are, from its folder beside bagheera's, since
+the review's session may not have it otherwise, as where the ended session had it from
+`--plugin-dir`. It has no switch of its own: turning bagheera off turns it off (PRD no-config).
 
 The review reads only the user's and Claude's text, masked as a Retro's is (ADR transcripts),
 and at most the last 200,000 characters of it: no tool call or result. It skips a session shorter

@@ -36,8 +36,7 @@ remove it.
 The plugins have none of their own: each is on, whole, where Claude Code's `enabledPlugins` turns it
 on (PRD no-config). Your Output style and Status line are yours, in `~/.claude/settings.json`;
 session start tells you once per clone the lines to add, and once per machine the deny rules that
-keep Secrets' files out of every session, beside bagheera's Checks (PRD deny). An old
-`.claude/baloo.yml` is no longer read, and `/bagheera:doctor` names it for you to remove. To run a
+keep Secrets' files out of every session, beside bagheera's Checks (PRD deny). To run a
 formatter on Claude's edits, a project adds its own `PostToolUse` Hook to its
 `.claude/settings.json`.
 

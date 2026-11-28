@@ -1,94 +1,85 @@
-# baloo works without a Config of its own: all of it is on where Claude Code turns it on
+# bunderlog's plugins work without a Config of their own: each part is on where Claude Code turns its plugin on
 
 ## Problem
 
-A project turns baloo's parts on and off in `.claude/baloo.yml`, a file baloo creates at a clone's
-first session, with its own YAML parser and about 1,300 lines that only read it and write Claude
-Code's settings from it; a teammate's clone gets a Config before anyone decides on it, and what is
-on differs from project to project for no reason anyone recorded (PRD harness: no Config, Claude
-Code's settings are the only switch).
+A project turned the plugin's parts on and off in a Config, a file the plugin created in the repo
+at a clone's first session, with its own YAML parser and about 1,300 lines that only read it and
+wrote Claude Code's settings from it; a teammate's clone got a Config before anyone decided on it,
+and what was on differed from project to project for no reason anyone recorded (PRD harness: no
+Config, Claude Code's settings are the only switch).
 
 ## Users
 
-- Everyone in a project with baloo on: they get all of it, the same in every project.
-- Each person: their Output style and Status line are theirs, in `~/.claude/settings.json`.
-- Not for: a project that wants one of baloo's parts off; it turns baloo off.
+- Everyone in a project: whatever plugin Claude Code turns on there, they get all of it, the same
+  in every project.
+- Each person: their Output style and Status line are theirs, in their own settings.
+- Not for: a project that wants one part of a plugin off; it turns that plugin off.
 
 ## Success signal
 
-No project worked on from this machine has a `.claude/baloo.yml`, and session start writes no file
+No plugin reads or writes a settings file of its own, and no plugin's session start writes a file
 in a project.
 
 ## Scope
 
-- What each key of today's Config becomes:
+- What each key of the old Config became:
 
-  | Key | Becomes | Release |
-  | --- | --- | --- |
-  | `claude-hooks` | each Check in Hooks always on | 1 |
-  | `guidelines` | every Guideline on, as below | 1 |
-  | `output-style` | the person's own `outputStyle`; session start writes none | 2 |
-  | `status-line` and its bars and thresholds | the person's own `statusLine`; the line draws its default bars (context, 5h, 7d, cache) at its default thresholds | 2 |
-  | `session-review` | the Session review runs in every project with baloo on | 3 |
-  | `format-on-edit` | gone: a project adds its own `PostToolUse` Hook in its `.claude/settings.json` (PRD project-setup names how) | 3 |
-  | the file itself | read by nobody and created by nobody; `doctor` names it for the person to remove | 4 |
+  | Key | Became |
+  | --- | --- |
+  | `claude-hooks` | bagheera's Checks in Hooks, each always on (ADR checks) |
+  | `guidelines` | louie's Guidelines, each given where it fits, as below |
+  | `output-style` | the person's own `outputStyle`; session start writes none (ADR output-styles) |
+  | `status-line` and its bars and thresholds | the person's own `statusLine`; the line draws its default figures at their default thresholds (ADR status-line) |
+  | `session-review` | bagheera's Session review, run in every repo with bagheera on (ADR session-review) |
+  | `format-on-edit` | gone: a project adds its own `PostToolUse` Hook (ADR format-on-edit, PRD project-setup) |
 
-  From the Release named, the key does nothing, and `doctor` names it as a removed setting.
-- Guidelines without a switch: a Hook gives each by its task's signal as today, whatever the
-  repo's manifests (ADR guidelines); session start's index names the ones no Hook gives, each
-  where it fits the repo as a new Config's defaults do today: `principles`, `design`, `debugging`
-  and `writing-for-agents` always, `ci` where the root holds a CI's config, `dependencies` where a
-  package manager's manifest is, and `go`, `typescript` and `vue` where a manifest
-  names their stack, found by today's walk of the repo, once per session start; outside a repo,
-  none, as today.
-- Where no settings file Claude Code reads (the person's, the project's or the clone's local)
-  sets an `outputStyle`, or a `statusLine`, the first session start in a clone tells Claude, to
-  tell the person, how to set each that is unset in `~/.claude/settings.json`: `"outputStyle":
-  "baloo:short-replies"`, and a `statusLine` whose command runs `scripts/run.py status-line`
-  through the link in baloo's data folder, which stays the same from one version to the next
-  (ADR binary). A headless session says nothing of them and leaves the telling for the next.
-- `doctor` names, for the person to remove, a `statusLine` in a clone's
+- Guidelines without a switch: louie's Hooks give each by its task's signal, and its session start
+  names those that fit the repo by its files, once per session start (ADR guidelines); outside a
+  repo, none.
+- Where no settings file Claude Code reads (the person's, the project's or the clone's local) sets
+  an `outputStyle`, or a `statusLine`, bagheera's first session start in a clone tells Claude to
+  offer the person, once, to add bagheera's: to `~/.claude/settings.json` where bagheera is on
+  there, else to the clone's local settings, never the committed ones. Where a settings file still
+  picks `baloo:short-replies`, it tells, once, to pick `bagheera:short-replies` there. A headless
+  session says nothing of either and leaves the telling for the next.
+- bagheera's `doctor` names, for the person to remove, a `statusLine` in a clone's
   `.claude/settings.local.json` whose command ends `# managed by baloo`, and an `outputStyle` of
   `baloo:short-replies` there.
-- Releases 3 and 4 ship as one, since after 3 the Config would hold no setting at all. Each Release
-  rewrites the ADRs and glossary entries it changes: 1 ADR checks and guidelines and the entries
-  Check and Guideline; 2 ADR output-styles and status-line and the entries Output style and Status
-  line; 3 ADR session-review and format-on-edit and the entries Session review and Format on edit,
-  moved to Retired terms; 4 ADR config and the entry Config, moved to Retired terms.
 
 ## Non-goals
 
-- Moving these parts to bagheera or louie: Ticket split-bagheera-louie.
-- A simpler Session review: a PRD of its own before it moves.
-- Writing the person's `~/.claude/settings.json`: this binds baloo until bagheera ships, and the
-  visibility PRD may replace it, with the person's yes.
-- New Hook signals for `go`: louie's stack Guidelines.
-- Removing `.claude/baloo.yml` from the projects: setting each project up does, once Release 4 is
-  out.
+- Removing what an earlier baloo wrote into the projects: setting each project up does (PRD setup).
+- Writing the person's `~/.claude/settings.json` for them: session start only offers the lines.
+- A simpler Session review: ADR session-review.
 
 ## Anti-goals
 
-- A part of baloo that a project can turn off only by editing a file baloo owns.
-- Session start writing into a project, tracked or not.
+- A part of a plugin that a project can turn off only by editing a file the plugin owns.
+- A session start writing into a project, tracked or not.
 
 ## Acceptance criteria
 
-- From Release 1, in a repo whose `.claude/baloo.yml` turns `no-secrets-in-context` and
-  `no-git-hook-bypass` off, Claude's `cat .env` and `git commit --no-verify` are still refused.
-  A new test in tests/bagheera/test_cli.py.
-- From Release 1, in a repo with `go.mod` whose Config turns `go` off, session start's index names
-  the `go` Guideline; in a repo without one, it doesn't; and a `.ts` file read in a repo with no
-  TypeScript dependency still gives the `typescript` Guideline once in the session.
-- From Release 2, where no settings file sets `outputStyle` or `statusLine`, the first session
-  start in a clone tells how to set both in `~/.claude/settings.json`, and the next says nothing
-  of them; where only one is set, it tells of the other; where both are, it says nothing of
-  them; a headless session start says nothing and the next interactive one still tells.
-- From Release 2, a session start writes no `outputStyle` and no `statusLine` into any file; with
-  a Config holding a `status-line` layout, the Status line prints what it prints with none.
-- From Release 3, in a repo whose Config turns `session-review` off, a session's end still starts a
-  Session review; a `format-on-edit` key runs nothing.
-- From Release 4, in a fresh repo, no file under the repo's folder, `.git/` included, is created or
-  changed by a session start; `config.py` and `yaml.py` are gone, and the tests pass on Python 3.9.
-- From the Release that drops each key, `doctor` in a repo whose Config has it names it as a
-  removed setting; from Release 2, it names a `statusLine` or `outputStyle` baloo wrote into
-  `.claude/settings.local.json`; from Release 4, it names `.claude/baloo.yml`.
+- louie's session start names the Guidelines that fit the repo, and a Read of a `.ts` file gives
+  the `typescript` Guideline once in the session.
+  → test: tests/louie/test_session_start.py "test_guidelines"
+  → test: tests/louie/test_cli.py "test_gives_guidelines"
+- Where no settings file sets `outputStyle` or `statusLine`, the first interactive session start
+  in a clone offers both, and the next says nothing of them; where both are set, it says nothing;
+  a headless session start says nothing and the next interactive one still offers them; with
+  bagheera on only in the clone's local settings, the lines are offered for that file.
+  → test: tests/bagheera/test_session_start.py "test_personal"
+  → test: tests/bagheera/test_session_start.py "test_personal_local"
+- Where a settings file picks `baloo:short-replies`, the first interactive session start tells to
+  pick `bagheera:short-replies` there, and the next says nothing of it.
+  → test: tests/bagheera/test_session_start.py "test_old_output_style"
+- A session's end in a repo starts a Session review.
+  → test: tests/bagheera/test_cli.py "test_session_end"
+- Claude's edit runs no formatter of the plugin's.
+  → test: tests/louie/test_cli.py "test_format_on_edit"
+- In a fresh repo, no file under the repo's folder, `.git/` included, is created or changed by
+  bagheera's or louie's session start.
+  → test: tests/bagheera/test_session_start.py "test_writes_nothing"
+  → test: tests/louie/test_session_start.py "test_writes_nothing"
+- `doctor` names a `statusLine` or an `outputStyle` an earlier baloo wrote into
+  `.claude/settings.local.json`, and not the person's own there.
+  → test: tests/bagheera/test_doctor.py "test_left_in_local"
