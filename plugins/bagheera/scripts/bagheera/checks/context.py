@@ -220,7 +220,13 @@ def _secret_file(path: str, dir: str) -> str:
     if why or not _GLOB.search(p):
         return why
     absolute = os.path.isabs(p)
-    for m in sorted(glob.glob(p if absolute else os.path.join(glob.escape(dir), p))):
+    try:
+        matched = glob.glob(p if absolute else os.path.join(glob.escape(dir), p))
+    except re.error:
+        # A range glob can't read, `[t-\]` in a script's regex, matches no file, as in the shell;
+        # raising would skip the Check for the whole call.
+        matched = []
+    for m in sorted(matched):
         shown = m if absolute else os.path.relpath(m, dir)
         why = _secret_path(shown, m, dir)
         if why:

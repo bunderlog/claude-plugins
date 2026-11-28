@@ -158,6 +158,7 @@ class NoSecretsInContext(unittest.TestCase):
             "cat *",
             "python3 -c 'print(open(\"README.md\").read())'",
             "python3 - <<'EOF'\nprint(open('README.md').read())\nEOF",
+            "python3 - <<'EOF'\nprint(re.sub('[t-\\\\]', '', s))\nEOF",
             "cat > a.py <<'EOF'\nprint(open('.env').read())\nEOF",
             "python3 - <<'EOF'\nfor f in names:\n    if f.endswith('.env'): continue\nEOF",
             "cp .env .env.bak",
