@@ -75,7 +75,7 @@ commit-checks-to-hathi; and `hathi doctor` reports no problem in each that has `
 ## Non-goals
 
 - Installing mise on a machine: the person does; bagheera's setup skill installs `hathi` with it
-  (PRD setup).
+  where it is there, and from `hathi`'s GitHub Release where it isn't (PRD setup).
 - The setup skill itself: it ships with bagheera (Ticket split-bagheera-louie).
 - Choosing a project's other hooks (lint, tests): they stay as the project has them.
 - What a hook does when `hathi` isn't installed: it fails, so the person installs it; `hathi`'s own

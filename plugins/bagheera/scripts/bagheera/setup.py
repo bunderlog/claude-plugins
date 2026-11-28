@@ -1,18 +1,25 @@
 """Setting a repo up for bunderlog's plugins (PRD setup): what its working tree lacks of PRD
 project-setup's list, which session start tells of; `needs`, the one list of what a run would fix
 there, which doctor, the projects needing attention and setup --others show; and the run that adds
-it, which the setup skill makes. Before it writes, a run installs hathi with mise where it needs one;
-it then writes only files in the repo and its clone's .git/hooks, installs and updates the plugins
+it, which the setup skill makes. Before it writes, a run installs hathi where it needs one, with
+mise where it is on the PATH and from hathi's GitHub Release into ~/.local/bin otherwise; it then
+writes only files in the repo and its clone's .git/hooks, installs and updates the plugins
 the repo turns on with Claude Code's `claude plugin`, and turns the clone's Git hooks on, its only
 change to git's config being core.hooksPath where it is unset. It makes no commit."""
 
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
+import tarfile
+import tempfile
+import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -34,8 +41,15 @@ HATHI_PIN = '"github:bunderlog/hathi"'
 HATHI_OLDEST = (1, 2, 0)
 # How hathi's README installs it, which a run does where hathi is missing or older (PRD setup).
 MISE_HATHI = ["mise", "use", "--global", "github:bunderlog/hathi@latest"]
-# How mise's own docs install it, which a run names where mise is missing; the person runs it.
-MISE_INSTALL = "curl https://mise.run | sh"
+# Where a run gets hathi without mise (PRD setup): the latest GitHub Release in its API, which lists
+# its archives, and the page a stop names. goreleaser names each archive hathi_<version>_<os>_<arch>.
+RELEASE = "https://api.github.com/repos/bunderlog/hathi/releases/latest"
+RELEASES_PAGE = "https://github.com/bunderlog/hathi/releases"
+# The systems and architectures hathi's GitHub Releases ship, by what Python's platform calls them;
+# Windows is left out, since the Git hooks setup writes are sh.
+SYSTEMS = {"Darwin": "darwin", "Linux": "linux"}
+ARCHES = {"x86_64": "amd64", "amd64": "amd64", "arm64": "arm64", "aarch64": "arm64"}
+LOCAL_BIN = "~/.local/bin"
 # How long, in seconds, a command a run makes may take before it counts as failed.
 TIMEOUT = 120
 # husky's `npm install` fetches every dependency of the project, not one tool, so it gets longer.
@@ -56,7 +70,8 @@ OTHER_MANAGERS = [
 
 
 class Stop(Exception):
-    """Why a run can't set the repo up; it has written nothing and run no command but mise's."""
+    """Why a run can't set the repo up; it has written nothing in the repo, and run no command
+    but mise's nor written anything but hathi in ~/.local/bin."""
 
 
 @dataclass
@@ -615,34 +630,103 @@ def _pin_in(text: str, version: str) -> str:
 
 def _hathi_version() -> str:
     """The installed hathi's version, 1.2.0 or later: where hathi is missing or older, the latest
-    installed with mise first (PRD setup); Stop where mise is missing or fails, or where its hathi
-    still isn't on the PATH."""
+    installed first, with mise where it is on the PATH, else from hathi's GitHub Release (PRD
+    setup); Stop where that fails, or where the hathi on the PATH still isn't usable."""
     found, what = _usable_hathi()
     if found:
         return found
+    if shutil.which("mise"):
+        done = _mise_hathi(what)
+        where = ("mise's shims", "such as with "
+                 "`ln -s ~/.local/share/mise/shims/hathi ~/.local/bin/hathi`")
+    else:
+        done = _download_hathi(what)
+        where = (LOCAL_BIN, "such as by adding it to PATH in your shell's environment file")
+    found, what = _usable_hathi()
+    if found:
+        return found
+    first = shutil.which("hathi")
+    if first:
+        raise Stop(f"{done}, but {what}, at {first}, which comes first on the PATH: remove it or "
+                   "put the new one before it, then run setup again")
+    # A shell profile's activation reaches only login or interactive shells, not the ones Git
+    # hooks and editors run, so the PATH every shell gets is what counts.
+    raise Stop(f"{done}, but {what}: put {where[0]} on the PATH of every shell, the non-login ones "
+               f"Git hooks run in too, {where[1]}; check it with `bash -c 'command -v hathi'`, "
+               "then run setup again")
+
+
+def _mise_hathi(what: str) -> str:
+    """Installs the latest hathi with mise, and says what it ran; Stop where mise fails."""
     command = " ".join(MISE_HATHI[:3]) + f' "{MISE_HATHI[3]}"'
     try:
         p = subprocess.run(MISE_HATHI, cwd=os.path.expanduser("~"), stdin=subprocess.DEVNULL,
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                            timeout=TIMEOUT)
-    except FileNotFoundError:
-        raise Stop(f"{what}, and mise isn't on the PATH to install it: install mise first "
-                   f"({MISE_INSTALL}), then run setup again") from None
     except (OSError, subprocess.SubprocessError) as e:
         raise Stop(f"{what}, and {command} failed: {e}: install hathi with mise, then run setup "
                    "again") from None
     if p.returncode != 0:
         raise Stop(f"{what}, and {command} failed: {_error(p.stderr, p.stdout, p.returncode)}: "
                    "install hathi with mise, then run setup again")
-    found, what = _usable_hathi()
-    if not found:
-        # A shell profile's activation reaches only login or interactive shells, not the ones Git
-        # hooks and editors run, so the link in ~/.local/bin is what reaches every shell.
-        raise Stop(f"{command} ran, but {what}: put mise's shims on the PATH of every shell, the "
-                   "non-login ones Git hooks run in too, such as with "
-                   "`ln -s ~/.local/share/mise/shims/hathi ~/.local/bin/hathi`; check it with "
-                   "`bash -c 'command -v hathi'`, then run setup again")
-    return found
+    return f"{command} ran"
+
+
+def _download_hathi(what: str) -> str:
+    """Puts the hathi of its latest GitHub Release, checked against the GitHub Release's SHA256SUMS, in
+    ~/.local/bin, and says where; Stop, with ~/.local/bin as it was, where it can't."""
+    def stop(why: str) -> Stop:
+        return Stop(f"{what}, and mise isn't on the PATH, so setup downloads hathi, but {why}: "
+                    f"install hathi from {RELEASES_PAGE}, then run setup again")
+
+    system, arch = SYSTEMS.get(platform.system(), ""), ARCHES.get(platform.machine().lower(), "")
+    try:
+        release = json.loads(_fetch(RELEASE))
+        tag = release["tag_name"]
+        assets = {a["name"]: a["browser_download_url"] for a in release["assets"]}
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        raise stop(f"its latest GitHub Release can't be read: {e}") from None
+    name = f"hathi_{tag[1:] if tag.startswith('v') else tag}_{system}_{arch}.tar.gz"
+    if not system or not arch or name not in assets or "SHA256SUMS" not in assets:
+        raise stop(f"its GitHub Release {tag} has no archive for {platform.system()} "
+                   f"{platform.machine()}")
+    try:
+        archive = _fetch(assets[name])
+        sums = _fetch(assets["SHA256SUMS"]).decode("utf-8", "replace")
+    except OSError as e:
+        raise stop(f"{name} can't be downloaded: {e}") from None
+    digest = hashlib.sha256(archive).hexdigest()
+    if not any(line.split() == [digest, name] for line in sums.splitlines()):
+        raise stop(f"{name} doesn't match its GitHub Release's SHA256SUMS")
+    try:
+        with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+            member = tar.getmember("hathi")
+            binary = tar.extractfile(member).read() if member.isfile() else None
+    except (KeyError, OSError, tarfile.TarError) as e:
+        raise stop(f"{name} holds no hathi: {e}") from None
+    if binary is None:
+        raise stop(f"{name} holds no hathi")
+    folder = os.path.expanduser(LOCAL_BIN)
+    try:
+        os.makedirs(folder, exist_ok=True)
+        # Written beside it and renamed over it, so a failed write never leaves a broken hathi.
+        fd, tmp = tempfile.mkstemp(dir=folder, prefix=".hathi-")
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(binary)
+            os.chmod(tmp, 0o755)
+            os.replace(tmp, os.path.join(folder, "hathi"))
+        except BaseException:
+            os.remove(tmp)
+            raise
+    except OSError as e:
+        raise stop(f"it can't be written to {LOCAL_BIN}: {e}") from None
+    return f"hathi {tag} was put in {LOCAL_BIN}"
+
+
+def _fetch(url: str) -> bytes:
+    with urllib.request.urlopen(url, timeout=TIMEOUT) as r:
+        return r.read()
 
 
 def _usable_hathi() -> Tuple[str, str]:

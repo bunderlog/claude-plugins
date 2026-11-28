@@ -20,6 +20,10 @@ none of them, and 6 projects have baloo 0.20.0 to 0.34.0 installed with 0.61.1 r
 `doctor` says `No problems`. And a missing item is fixed only from a session in that project: on
 the same day `doctor` named 5 projects lacking an item, each needing a session of its own.
 
+And on a machine without mise, adding `hathi` stops: setup asks the person to install mise, a tool
+the project may not otherwise use, though `hathi` is one binary its GitHub Releases ship for each
+platform.
+
 ## Users
 
 - The person who works in a repo with bagheera installed and wants it set up: they ask once, read
@@ -36,7 +40,8 @@ skill alone: after its one run and the person's commit, `doctor` names no missin
 item needed an edit by hand. The 5 projects `doctor` named lacking an item on 2026-11-13 hold
 every item after one session in one of them, with no session opened in the others; and each
 project that turns a plugin on without an install of it, or with one older than the Release the
-person has, has it installed or updated by that same run, with no `/plugin` typed by hand.
+person has, has it installed or updated by that same run, with no `/plugin` typed by hand. On a
+machine with no mise, adding `hathi` needs no tool installed by hand.
 
 ## Scope
 
@@ -50,16 +55,29 @@ person has, has it installed or updated by that same run, with no `/plugin` type
     bagheera, which each person installs.
   - Where the project has no `.hathi.yml`, the skill asks once whether to add `hathi` (yes
     recommended). On yes, where `hathi` isn't on the `PATH` or is older than 1.2.0, it installs
-    the latest with `mise use --global "github:bunderlog/hathi@latest"`, mise being how `hathi`'s
-    README installs it; with no `mise` on the `PATH` it stops, names mise's installer, `curl
-    https://mise.run | sh`, and writes nothing; where mise fails, it stops, says to install
-    `hathi` with mise, and writes nothing; where mise ran but its `hathi` still isn't on the
-    `PATH`, it stops naming how to put mise's shims on every shell's `PATH`, the non-login ones
-    Git hooks run in too, and how to check it. The skill offers the person each command a stop
-    names, to run themselves, and runs setup again once they have. The pin in `mise.toml` is the installed
-    version, 1.2.0 or later, and a second run leaves it. On no, it writes no Git hook, and the
-    item stays missing for `doctor`
-    unless the project already checks Secrets in a hook of its own.
+    the latest GitHub Release of `hathi`:
+    - Where `mise` is on the `PATH`, with `mise use --global "github:bunderlog/hathi@latest"`, as
+      `hathi`'s README does; where mise fails, it stops, says to install `hathi` with mise, and
+      writes nothing, rather than put a second `hathi` beside the one mise manages.
+    - Otherwise it downloads the archive for the machine from the GitHub Release GitHub marks latest in
+      `bunderlog/hathi`, with no token, checks it against that GitHub Release's `SHA256SUMS`, and puts
+      its `hathi` in `~/.local/bin`, made where it is missing, replacing one there only once the
+      new one is whole, so a failed run never leaves a broken `hathi`. The machine is macOS or
+      Linux on arm64 or amd64, the archives `hathi`'s GitHub Releases ship; any other has no archive.
+      Where the download fails, `SHA256SUMS` has no matching line for the archive, or the GitHub
+      Release has no archive for the machine, it stops naming `https://github.com/bunderlog/hathi/releases`,
+      writes nothing in the repo, and leaves the `hathi` `~/.local/bin` held, or none.
+    - Where `hathi` still isn't usable on the `PATH` after either: when an older `hathi` comes
+      first on the `PATH`, it stops naming that one's path and version; otherwise it stops naming
+      how to put mise's shims, or `~/.local/bin`, on every shell's `PATH`, the non-login ones Git
+      hooks run in too, and how to check it. Either way it writes nothing in the repo, and a
+      downloaded `hathi` stays in `~/.local/bin`.
+
+    The skill offers the person each command a stop names, to run themselves, and runs setup again
+    once they have. Where the project has a `mise.toml`, the pin there is the version the usable
+    `hathi` reports,
+    1.2.0 or later, and a second run leaves it. On no, it writes no Git hook, and the item stays
+    missing for `doctor` unless the project already checks Secrets in a hook of its own.
   - The Git hooks: `.githooks/` with `commit-msg`, `pre-commit` and `pre-push`, each as `hathi
     hooks print <hook>` prints it; in a repo with husky (`.husky/`), the same three hooks there,
     `hathi check <hook>` first and the project's own lines after, where the Git hook doesn't run
@@ -123,7 +141,9 @@ person has, has it installed or updated by that same run, with no `/plugin` type
 
 ## Non-goals
 
-- Installing mise: the person does.
+- Installing mise: setup uses it only where it is already on the `PATH`.
+- Updating a `hathi` of 1.2.0 or later: setup leaves the one on the `PATH`.
+- Putting `~/.local/bin` on the `PATH`: the person does, from the command a stop names.
 - Setting up, from another project's session, a repo that isn't set up at all: the person runs
   the skill in it, where the `hathi` question is theirs to answer.
 - Installing bagheera itself, or a plugin the repo's `.claude/settings.json` doesn't turn on.
@@ -174,13 +194,28 @@ person has, has it installed or updated by that same run, with no `/plugin` type
   with one that exits non-zero, it names `npm install` with the error, and still writes every
   item.
   → test: tests/bagheera/test_setup.py "Setup.test_husky"
-- With `hathi` added and none on the `PATH`, it runs `mise use --global
-  "github:bunderlog/hathi@latest"`, checked with a stand-in `mise` that puts a `hathi` on the
-  `PATH`, and pins that `hathi`'s version in `mise.toml`; with neither on the `PATH`, it stops
-  naming mise's installer, and writes nothing; with a `mise` that puts no `hathi` there, it stops
-  naming `bash -c 'command -v hathi'`, and writes nothing.
+- With `hathi` added and none on the `PATH`, and a stand-in `mise` there that puts a `hathi` on the
+  `PATH`, it runs `mise use --global "github:bunderlog/hathi@latest"` and pins that `hathi`'s
+  version in `mise.toml`; with a `mise` that exits non-zero, it stops saying to install `hathi`
+  with mise, and writes nothing; with a `mise` that puts no `hathi` there, it stops naming `bash
+  -c 'command -v hathi'`, and writes nothing.
   → test: tests/bagheera/test_setup.py "Setup.test_installs_hathi"
   → test: tests/bagheera/test_setup.py "Setup.test_stops"
+- With `hathi` added and neither `hathi` nor `mise` on the `PATH`, a `HOME` of the test's own with
+  no `~/.local/bin`, and a stand-in for GitHub Releases the test points setup at, serving a latest
+  GitHub Release with the machine's archive and a matching `SHA256SUMS`, it makes `~/.local/bin`, puts
+  that archive's `hathi` there, executable, which the test puts on the `PATH`, runs no `mise`, and
+  pins that `hathi`'s version in `mise.toml`.
+  → test: tests/bagheera/test_setup.py "Setup.test_downloads_hathi"
+- With a `SHA256SUMS` whose line for the archive doesn't match or is missing, with a GitHub Release
+  that has no archive for the machine, or with the stand-in unreachable, it stops naming
+  `https://github.com/bunderlog/hathi/releases`, writes nothing in the repo, and an older `hathi`
+  in `~/.local/bin` is still there, unchanged.
+  → test: tests/bagheera/test_setup.py "Setup.test_download_stops"
+- With the download done and `~/.local/bin` not on the `PATH`, it stops naming `~/.local/bin` and
+  `bash -c 'command -v hathi'`; with a `hathi` 1.1.0 earlier on the `PATH`, it stops naming that
+  one's path and 1.1.0. Either way it writes nothing in the repo.
+  → test: tests/bagheera/test_setup.py "Setup.test_downloaded_not_usable"
 - In a repo with husky's setup in `package.json`, it stops naming that setup, and writes nothing.
 - `doctor` in a set-up repo whose `.claude/settings.json` lacks `attribution` and whose
   `.gitignore` lacks `.claude/worktrees/` names those two and no other item, each with
