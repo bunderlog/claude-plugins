@@ -19,7 +19,9 @@ in one project in 0 of 29 (ADR measurement); in a week of 2026-10 it was 0 of 30
 and the others tied to a task, while those a Hook gives came before the first edit of their
 subject in 15 of 22 cases, after it in the rest. A
 Hook gives Claude the whole file, as its added context within Claude Code's limit (below), the
-first time in a session that a signal of its subject or task comes:
+first time in a session that a signal of its subject or task comes — counted apart for the main
+thread and for each subagent, whose context is its own, and again after a compaction, which
+drops the text given:
 - `PostToolUse` on Read, Edit, Write and MultiEdit, for a file in the repo: `.ts`, `.tsx`, `.mts`,
   `.cts` and `.vue` for `typescript`, `.vue` for `vue`, `.go` for `go`, `.py` and `.pyi` for
   `python`, and a text an agent reads for `writing-for-agents` (`SKILL.md`, `CLAUDE.md`,

@@ -49,7 +49,8 @@ do that they would otherwise have done later or not at all.
   the highest percentage whose reset is still ahead, since use only grows until the limit resets;
   one whose reset has passed shows nowhere.
 - The line runs `git` for `±` and `↑` each time it draws, and waits for it at most 150 ms; past
-  that, it shows the counts it last got in that folder, or none.
+  that, it shows the counts it last got in that folder, or none, and a `git` in the background
+  keeps them for the next draw.
 - Where the line doesn't fit, PRD visibility's order holds (the details, then the model); `±N`,
   `↑N`, `⇡` and `⤓` stay. Past that, the folder's name is cut short with `…`, then the figures go.
 - ADR status-line and the glossary's Status line are rewritten with the change that builds this,

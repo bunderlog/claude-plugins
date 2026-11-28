@@ -1,6 +1,6 @@
 # The Hooks run the plugin's own Python code, standard library only
 
-Date: 2026-11-10
+Date: 2026-11-28
 
 Claude Code's Hooks are only triggers: each runs the plugin's Python code, bagheera's or louie's
 (ADR plugin), which runs the Checks or gives the Guidelines. The code ships inside the plugin, so what runs on a user's
@@ -63,8 +63,9 @@ Code installing and updating the plugin in the background.
   `from __future__ import annotations`.
 - Each Hook starts Python, about 7 ms here against the Go binary's 2, plus its imports.
 - The Status line, and the Git hooks an earlier Release wrote, keep their fixed link in
-  `${CLAUDE_PLUGIN_DATA}`, now to the running version's plugin folder (ADR git-hooks, ADR
-  status-line).
+  `${CLAUDE_PLUGIN_DATA}`, now to the plugin folder of the newest version a session runs: a
+  session on an older one leaves it while that folder exists, so two sessions on two versions
+  don't move it back and forth at each prompt (ADR git-hooks, ADR status-line).
 - The binaries of Releases before the port stay on GitHub, since copies still on those versions
   download them by their `v*` tag.
 - The repo's tests are in `tests/`, outside the plugin, so a Release doesn't ship them; `mise run

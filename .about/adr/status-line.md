@@ -1,6 +1,6 @@
 # The Status line is the plugin's, set by each person in their own settings
 
-Date: 2026-11-22
+Date: 2026-11-28
 
 The plugin ships a Status line: the project's folder and the branch on the left, with `±5` for the
 entries `git status` lists and `↑2` for the commits not pushed (PRD status-line); the context,
@@ -41,9 +41,11 @@ The branch, `±` and `↑` are of the folder Claude Code is in, as the branch al
 `git` run each time the line draws, side by side, `status --porcelain` and the commits on what is
 checked out not on its upstream, else not on `origin/HEAD`; it fetches nothing, so `↑` counts
 against what the clone last fetched. The line waits for `git` at most 150 ms, and past that shows
-the counts it last got in that folder, kept in the plugin's data folder. The version a session
-started on is kept there too, by session, at its session start: the line runs through the link the
-latest session start points at its own version, so it can't tell the session's from its own.
+the branch if it came in time and the counts it last got in that folder, kept in the plugin's data
+folder, and starts the same `git` in the background, one at a time for a folder, to keep them for
+the next draw. The version a session started on is kept there too, by session, at its session
+start: the line runs through the link to the newest version a session runs (ADR binary), so it
+can't tell the session's from its own.
 
 The version released is the one in Claude Code's own clone of the marketplace, found through its
 `plugins/known_marketplaces.json` and the clone's `marketplace.json`: Claude Code refreshes the
