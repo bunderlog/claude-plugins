@@ -14,7 +14,10 @@ The code is a package named for the plugin in its `scripts/`, and its entry scri
 `scripts/run.py` takes a command: `session-start`, `pre-tool-use`, `doctor` and the rest. Each
 Hook runs `sh scripts/hook <command>` by `${CLAUDE_PLUGIN_ROOT}`, which runs `run.py` with
 `python3 -E -s`: `-E` and `-s` keep a user's `PYTHONPATH` and user site from changing what runs,
-where `-I` would also drop the script's own folder from the import path. Where `python3` is
+where `-I` would also drop the script's own folder from the import path. Python the plugin starts
+with `-c`, such as the Status line's `git` in the background, runs with `-I`: `-c` puts the
+current folder, the user's project, ahead of the standard library, so a project's `json.py` would
+run on `import json`, and there is no script folder to keep. Where `python3` is
 missing, `hook` says why on stderr and exits 2 for session start, which Claude Code shows to the
 user; every other Hook exits 0 and says nothing, as it does when `run.py` fails, its stderr
 dropped, since exit 2 there would stop a tool call, a prompt or a turn's end (ADR guidelines, ADR
