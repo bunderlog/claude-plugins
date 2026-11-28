@@ -341,8 +341,7 @@ def run(root: str, add_hathi: Optional[bool]) -> Result:
             os.remove(path)
             continue
         os.makedirs(os.path.dirname(path) or root, exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(text)
+        _write(path, text)
         if rel in modes:
             os.chmod(path, modes[rel])
     rel = {r: os.path.relpath(os.path.join(root, r), root) for r in writes}
@@ -360,8 +359,7 @@ def run(root: str, add_hathi: Optional[bool]) -> Result:
         # though the plugin is already on there: put the committed text back, so the run leaves
         # no diff the person has to read (PRD setup).
         if _read(project) != kept and _json(project) == json.loads(kept):
-            with open(project, "w", encoding="utf-8") as f:
-                f.write(kept)
+            _write(project, kept)
     if hooks_ok:
         _hooks_on(root, where, result)
     return result
@@ -760,12 +758,22 @@ def _git_config(root: str, key: str) -> str:
     return p.stdout.strip()
 
 
+# A file that isn't UTF-8 is read and written back with its other bytes as they were, so setup
+# adds to it as to any other; read as "", it was written over, its content lost (PRD setup).
+_BYTES = "surrogateescape"
+
+
 def _read(path: str) -> str:
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8", errors=_BYTES) as f:
             return f.read()
-    except (OSError, UnicodeDecodeError):
+    except OSError:
         return ""
+
+
+def _write(path: str, text: str) -> None:
+    with open(path, "w", encoding="utf-8", errors=_BYTES) as f:
+        f.write(text)
 
 
 def _json(path: str) -> Dict[str, Any]:

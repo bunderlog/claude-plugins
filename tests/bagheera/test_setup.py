@@ -236,6 +236,34 @@ class Setup(unittest.TestCase):
         self.assertEqual(read(self.path(".husky/pre-commit")),
                          'hathi check pre-commit "$@" || exit $?\nnpm run lint\n')
 
+    # A file that isn't UTF-8 keeps its bytes and its lines: setup adds to it, as to any other
+    # (PRD setup).
+    def test_keeps_other_encodings(self):
+        def put(rel, data):
+            os.makedirs(os.path.dirname(self.path(rel)) or self.dir, exist_ok=True)
+            with open(self.path(rel), "wb") as f:
+                f.write(data)
+
+        def got(rel):
+            with open(self.path(rel), "rb") as f:
+                return f.read()
+
+        put(".gitignore", b"caf\xe9/\nnode_modules/\n")
+        put("CLAUDE.md", b"# Caf\xe9\n\nRun make test.\n")
+        put(names.PROJECT_SETTINGS,
+            b'{"model": "opus", "env": {"CITY": "K\xf6ln"}, "permissions": {"allow": ["Bash(ls)"]}}')
+        self.setup("--hathi")
+        self.assertTrue(got(".gitignore").startswith(b"caf\xe9/\nnode_modules/\n"))
+        self.assertIn(b"/.about/proposals/", got(".gitignore"))
+        self.assertTrue(got("CLAUDE.md").startswith(b"# Caf\xe9\n\nRun make test.\n"))
+        self.assertIn(b"@.hathi.yml", got("CLAUDE.md"))
+        s = got(names.PROJECT_SETTINGS)
+        self.assertIn(b'"model": "opus"', s)
+        self.assertIn(b'"CITY": "K\xf6ln"', s)
+        self.assertIn(b'"Bash(ls)"', s)
+        self.assertIn(b'"enableWorkflows": true', s)
+        self.assertIn("nothing to change", self.setup())
+
     # CLAUDE.md keeps its text, and gets one line importing .hathi.yml.
     def test_claude_md(self):
         write(self.path("CLAUDE.md"), "# CLAUDE.md\n\nRun make test.\n")
