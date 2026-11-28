@@ -263,6 +263,19 @@ class NoSecretsInContext(unittest.TestCase):
         os.mkdir(os.path.join(dir, ".env"))
         self.assertTrue(no_secrets_in_context(bash("cat .env"), dir).startswith(".env is an env file"))
 
+    # An Env file that isn't a regular file, a FIFO as a secrets manager mounts, is never opened:
+    # reading one waits for a writer, and the Hook with it. It counts as unmarked.
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "no FIFO here")
+    def test_counts_an_env_fifo_as_unmarked_without_opening_it(self):
+        dir = testkit.tempdir(self)
+        os.mkfifo(os.path.join(dir, ".env.local"))
+        for given in [
+            {"tool_name": "Read", "tool_input": {"file_path": ".env.local"}},
+            bash("cut -d= -f1 .env.local"),
+        ]:
+            with self.subTest(call=given):
+                self.assertTrue(no_secrets_in_context(given, dir).startswith(".env.local is an env file"))
+
     # A tool input of another shape than Claude Code's, such as a command that isn't a string, shows
     # nothing.
     def test_takes_a_tool_input_of_another_shape_for_none(self):

@@ -302,11 +302,15 @@ def _secret_path(path: str, p: str, dir: str) -> str:
     if is_env_file(p):
         if not os.path.isabs(p):
             p = os.path.join(dir, p)
-        try:
-            with open(p, encoding="utf-8", errors="replace") as f:
-                first = f.readline()
-        except OSError:
-            first = ""
+        first = ""
+        # Only a regular file is opened: a FIFO, as a secrets manager mounts, waits for a writer,
+        # and the Hook with it.
+        if os.path.isfile(p):
+            try:
+                with open(p, encoding="utf-8", errors="replace") as f:
+                    first = f.readline()
+            except OSError:
+                pass
         return "" if ALLOW_SECRET in first else path + " is an env file"
     if _KEY_FILE.search(p) and not _PUBLIC_KEY.search(base(p)):
         return path + " holds a private key"
@@ -489,9 +493,11 @@ def _one_line_values(path: str, dir: str) -> bool:
     doesn't count."""
     if _GLOB.search(path):
         return False
-    p = os.path.expanduser(_HOME.sub(lambda m: "~" + m[2], path))
+    p = os.path.join(dir, os.path.expanduser(_HOME.sub(lambda m: "~" + m[2], path)))
+    if not os.path.isfile(p):  # a FIFO waits for a writer, as _secret_path says
+        return False
     try:
-        with open(os.path.join(dir, p), encoding="utf-8", errors="replace") as f:
+        with open(p, encoding="utf-8", errors="replace") as f:
             return all(
                 not s or s.startswith("#") or "=" in s for s in (line.strip() for line in f)
             )
