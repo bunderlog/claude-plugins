@@ -297,6 +297,20 @@ class Setup(unittest.TestCase):
         self.assertTrue(got("CLAUDE.md").startswith(b"# App\r\n\r\nRun make test.\r\n"))
         self.assertIn("nothing to change", self.setup())
 
+    # A file it can't write is named under failed: with its error, and what it wrote is named
+    # under changed:, the run going on with the rest (PRD setup).
+    def test_write_fails(self):
+        if os.geteuid() == 0:
+            self.skipTest("root writes a read-only file")
+        write(self.path(".gitignore"), "node_modules/\n", 0o444)
+        code, out, err = run("setup", "--hathi")
+        self.assertEqual((code, err), (1, ""), out)
+        self.assertIn("  CLAUDE.md\n", out.split("failed:")[0])
+        self.assertIn("  .claude/settings.json\n", out.split("failed:")[0])
+        self.assertNotIn(".gitignore", out.split("failed:")[0])
+        self.assertIn("failed:\n  write .gitignore: Permission denied", out)
+        self.assertIn("@.hathi.yml", read(self.path("CLAUDE.md")))
+
     # CLAUDE.md keeps its text, and gets one line importing .hathi.yml.
     def test_claude_md(self):
         write(self.path("CLAUDE.md"), "# CLAUDE.md\n\nRun make test.\n")

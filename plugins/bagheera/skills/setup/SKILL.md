@@ -28,9 +28,9 @@ picks.
    shell's `PATH` stays theirs. Otherwise keep that line for the report, skip the ADR, and go on: the
    machine's other projects don't depend on this repo's run.
 4. Otherwise it prints what it `changed:` and `removed:`, the commands it `ran:` (a plugin
-   installed or updated, the Git hooks turned on), each command that `failed:` with its error,
-   and what is `left:`. Exit 1 with `failed:` means every other item was written: write the ADR
-   as below, and keep each failed command and its error for the report.
+   installed or updated, the Git hooks turned on), each command or file write that `failed:`
+   with its error, and what is `left:`. Exit 1 with `failed:` means every other item was written:
+   write the ADR as below, and keep each failed line and its error for the report.
 
 ## The ADR
 

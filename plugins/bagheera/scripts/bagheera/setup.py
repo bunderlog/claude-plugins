@@ -339,18 +339,27 @@ def run(root: str, add_hathi: Optional[bool]) -> Result:
         if os.path.isfile(path) and names.OLD_MARKER in _read(path):
             writes[path] = None
 
-    for rel, text in writes.items():
-        path = os.path.join(root, rel)
-        if text is None:
-            os.remove(path)
-            continue
-        os.makedirs(os.path.dirname(path) or root, exist_ok=True)
-        _write(path, text)
-        if rel in modes:
-            os.chmod(path, modes[rel])
+    # A file that can't be written is a line of `failed`, and the rest are still written: a run
+    # that stopped there left the files before it changed while saying it wrote nothing.
     rel = {r: os.path.relpath(os.path.join(root, r), root) for r in writes}
-    result = Result(changed=sorted(rel[r] for r, t in writes.items() if t is not None),
-                    removed=sorted(rel[r] for r, t in writes.items() if t is None))
+    done: Dict[str, Optional[str]] = {}
+    failed: List[str] = []
+    for r, text in writes.items():
+        path = os.path.join(root, r)
+        try:
+            if text is None:
+                os.remove(path)
+            else:
+                os.makedirs(os.path.dirname(path) or root, exist_ok=True)
+                _write(path, text)
+                if r in modes:
+                    os.chmod(path, modes[r])
+        except OSError as e:
+            failed.append(f"{'remove' if text is None else 'write'} {rel[r]}: {e.strerror or e}")
+            continue
+        done[r] = text
+    result = Result(changed=sorted(rel[r] for r, t in done.items() if t is not None),
+                    removed=sorted(rel[r] for r, t in done.items() if t is None), failed=failed)
     if not os.path.exists(os.path.join(root, ADR)):
         result.left.append(
             f"write {ADR}: whether the repo runs hathi, what checks Secrets, and what an earlier "
