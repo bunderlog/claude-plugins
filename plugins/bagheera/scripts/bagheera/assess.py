@@ -459,6 +459,9 @@ def report(data: str, days: int, only: str, now: datetime, evals: str) -> str:
     where it has `evals/` (PRD assessment). Its figures stand under whose part each counts: the
     plugins baloo, louie and bagheera, then `hathi`'s Checks."""
     rs = [r for r in records(data) if only in r.get("repo", "")]
+    # A window and the one before it reach back no further than a date can: past that, every
+    # record is in it anyway.
+    days = min(days, (now - datetime(1, 1, 1, tzinfo=now.tzinfo)).days // 2)
     since = (now - timedelta(days=days)).strftime("%Y-%m-%d")
     before = (now - timedelta(days=2 * days)).strftime("%Y-%m-%d")
     marks = labels(data)

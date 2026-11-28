@@ -315,6 +315,10 @@ class Assess(unittest.TestCase):
         self.assertEqual(assess.records(self.data), [])
         self.assertEqual(cmd("assess", "label", "old", "d1", "real")[0], 1)
         self.assertEqual(cmd("assess", "--days", "0")[0], 2)
+        # More days than a date can go back reports over every record, rather than failing.
+        code, out, _ = cmd("assess", "--days", "400000")
+        self.assertEqual(code, 0)
+        self.assertIn("Sessions counted", out)
 
     def test_stale_eval_suites_only_where_the_repo_has_evals(self):
         write(os.path.join(self.root, "plugins/baloo/skills/adr/SKILL.md"), "v1\n")
