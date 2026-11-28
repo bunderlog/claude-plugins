@@ -314,6 +314,14 @@ class Work(unittest.TestCase):
         testkit.git(alone, "commit", "-q", "--allow-empty", "-m", "b")
         self.assertEqual(statusline.work(alone, "").ahead, 0)
 
+    # A file name git prints in bytes that aren't UTF-8 still counts, and the line still draws.
+    def test_not_utf8(self):
+        dir = self.repo()
+        testkit.git(dir, "config", "core.quotepath", "false")
+        with open(os.path.join(os.fsencode(dir), b"\xff\xfe"), "wb") as f:
+            f.write(b"\n")
+        self.assertEqual(statusline.work(dir, ""), statusline.Work("main", 1, 0))
+
     # Outside a repo there is no branch and nothing to count, and the line shows no ± or ↑.
     def test_outside(self):
         commands.env(self)

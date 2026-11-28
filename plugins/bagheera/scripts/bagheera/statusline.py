@@ -521,7 +521,9 @@ def work(folder: str, data: str) -> Work:
         base + ["rev-list", "--count", "origin/HEAD..HEAD"],
     ]
     try:
-        procs = [subprocess.Popen(c, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        # A file name git prints in bytes that aren't UTF-8 would fail the line on every draw.
+        procs = [subprocess.Popen(c, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                                  errors="replace")
                  for c in commands]
     except OSError:
         return Work()
