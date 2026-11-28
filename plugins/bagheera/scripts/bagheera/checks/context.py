@@ -112,11 +112,10 @@ def _leak(command: str, dir: str) -> str:
     command, held = _captured(command, dir)
     found = programs(command)
     for i, p in enumerate(found):
-        if spelled:
-            p = Program(p.name, [_unset(a, spelled) for a in p.args], p.env, p.piped, p.stdin)
-        why = _shows(p, dir) or _prints_held(p, held)
-        if why and not (_dumps_env(p) and _keeps_names(found[i:])):
-            return why
+        for q in _each_value(p, spelled):
+            why = _shows(q, dir) or _prints_held(q, held)
+            if why and not (_dumps_env(q) and _keeps_names(found[i:])):
+                return why
     return ""
 
 
@@ -126,21 +125,45 @@ _FOR = re.compile(r"\bfor\s+([A-Za-z_]\w*)\s+in\s+([^;\n]*)", re.A)
 _EXPANDS = re.compile(r"[$`*?\[<>(]")
 
 
-def _spelled_out(command: str) -> List[str]:
-    """The variables of the shell command `command` whose every value it spells out: a for loop's
-    over plain words, set nowhere else in it. Showing one shows nothing the session hasn't seen."""
-    found: List[str] = []
+def _spelled_out(command: str) -> Dict[str, List[str]]:
+    """The variables of the shell command `command` whose every value it spells out, each with
+    those values: a for loop's over plain words, set nowhere else in it. Printing one shows nothing
+    the session hasn't seen; a file it names is still shown."""
+    found: Dict[str, List[str]] = {}
     for m in _FOR.finditer(command):
         rest = command[: m.start()] + command[m.end() :]
         named = re.search(r"(?<![\w$])(?<!\$\{)" + m[1] + r"\b", rest, re.A)
         if not _EXPANDS.search(m[2]) and not named:
-            found.append(m[1])
+            found[m[1]] = [w.strip("\"'") for w in m[2].split()]
     return found
 
 
-def _unset(arg: str, names: List[str]) -> str:
-    """The argument `arg` without its expansions of the variables `names`."""
-    return _VARIABLE.sub(lambda m: "" if (m[1] or m[2]) in names else m[0], arg)
+def _each_value(p: Program, spelled: Dict[str, List[str]]) -> List[Program]:
+    """The program `p` once for each value of each variable `spelled` that its arguments name,
+    the others put in as empty: `cat "$f"` in `for f in .env a` shows .env. One variable at a
+    time, not every combination, so nested loops cost their sum, not their product."""
+    named = [n for n in spelled if any(_puts(a, n) for a in p.args)]
+    if not named:
+        return [p]
+    return [
+        Program(p.name, [_put(a, spelled, n, v) for a in p.args], p.env, p.piped, p.stdin)
+        for n in named
+        for v in spelled[n] or [""]
+    ]
+
+
+def _puts(arg: str, name: str) -> bool:
+    return any((m[1] or m[2]) == name for m in _VARIABLE.finditer(arg))
+
+
+def _put(arg: str, spelled: Dict[str, List[str]], name: str, value: str) -> str:
+    """The argument `arg` with the variable `name` put in as `value`, and the other variables
+    `spelled` as empty."""
+    def sub(m: re.Match) -> str:
+        n = m[1] or m[2]
+        return value if n == name else "" if n in spelled else m[0]
+
+    return _VARIABLE.sub(sub, arg)
 
 
 # A variable assigned a command's output, `T=$(…)` or `T="$(…)"`, at the start of a word.
