@@ -110,6 +110,10 @@ figures in it, so that decision can be about a part of any of them.
   ends, not what came of their pull requests.
 - `hathi`'s runs outside a session: a commit made in a terminal, and CI. Only what a session's
   Transcript shows is counted.
+- Leaving out, from whether a Guideline was in the context before the first edit, a session with
+  louie on from before that Guideline shipped: it would take louie's version in every record and
+  the version each Guideline came in, and the report's window drops those sessions within 30 days
+  anyway.
 
 ## Anti-goals
 
