@@ -2,6 +2,20 @@
 
 The marketplace's Releases, newest first.
 
+## 0.81.6 — 2026-11-29
+
+### baloo
+
+No feature changes or fixes.
+
+### bagheera
+
+No feature changes or fixes.
+
+### louie
+
+No feature changes or fixes.
+
 ## 0.81.5 — 2026-11-29
 
 ### bagheera
