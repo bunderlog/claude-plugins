@@ -336,6 +336,19 @@ class Setup(unittest.TestCase):
         self.assertNotIn("npm install", out.split("left:")[0])
         self.assertEqual(testkit.git(self.dir, "config", "core.hooksPath").strip(), ".husky")
 
+    # A clone that moved from husky to .githooks/ keeps husky's untracked runtime in .husky/_,
+    # which doesn't make the repo husky's: the tracked .githooks/ is its layout (PRD setup).
+    def test_husky_left_over(self):
+        write(self.path(".githooks/pre-commit"), "#!/bin/sh\nexec hathi check pre-commit\n", 0o755)
+        testkit.git(self.dir, "add", ".githooks")
+        write(self.path(".husky/_/.gitignore"), "*\n")
+        write(self.path(".husky/_/pre-commit"), "#!/bin/sh\n", 0o755)
+        testkit.git(self.dir, "config", "core.hooksPath", ".githooks")
+        out = self.setup("--hathi")
+        self.assertEqual(sorted(os.listdir(self.path(".husky"))), ["_"])
+        self.assertEqual(self.calls("npm"), [])
+        self.assertNotIn("npm install", out)
+
     # CLAUDE.md keeps its text, and gets one line importing .hathi.yml.
     def test_claude_md(self):
         write(self.path("CLAUDE.md"), "# CLAUDE.md\n\nRun make test.\n")

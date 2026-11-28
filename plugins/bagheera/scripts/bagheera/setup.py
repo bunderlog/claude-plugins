@@ -89,7 +89,6 @@ class _Layout:
         the one the command sets, or the folder itself, which husky 8 sets (PRD project-setup)."""
         return hooks_path.rstrip("/") in (self.hooks_path, self.folder)
 
-
 GITHOOKS = _Layout(
     ".githooks", "git config core.hooksPath .githooks",
     "Turn the Git hooks in `.githooks/` on once in each clone: `git config core.hooksPath "
@@ -113,7 +112,10 @@ def _layout(root: str) -> _Layout:
     if isinstance(package.get("husky"), dict) and "hooks" in package["husky"]:
         raise Stop("the repo has husky's hooks in package.json, an older husky setup doesn't "
                    "edit: move to husky's .husky/ folder first")
-    if os.path.isdir(os.path.join(root, HUSKY.folder)):
+    # A tracked .githooks/ wins over a .husky/ on disk, which may be only husky's untracked
+    # runtime, .husky/_, left in a clone after the repo moved off husky.
+    tracked = _git(root, "--no-optional-locks", "-C", root, "ls-files", "--", GITHOOKS.folder)
+    if not tracked.strip() and os.path.isdir(os.path.join(root, HUSKY.folder)):
         return HUSKY
     return GITHOOKS
 
