@@ -197,6 +197,21 @@ class Doctor(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertNotIn(off, out)
 
+    # A .claude/settings.json that isn't valid JSON is named with its error, not as a repo that
+    # isn't set up (ADR doctor).
+    def test_broken_settings(self):
+        dir = in_repo(self)
+        set_up(dir)
+        self.assertEqual(start(self)[0], 0)
+        path = os.path.join(dir, names.PROJECT_SETTINGS)
+        write(path, '{"enabledPlugins": {"baloo@bunderlog": true},}')
+        code, out = doctor_run(self)
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("isn't set up", out)
+        self.assertIn(f"- {path} isn't valid JSON: Expecting property name enclosed in double "
+                      "quotes: line 1 column 46 (char 45): fix it so Claude Code reads it",
+                      problem_lines(out))
+
     # Without git on the PATH, doctor still runs, and names git missing as a problem (ADR doctor).
     def test_no_git(self):
         dir = in_repo(self)

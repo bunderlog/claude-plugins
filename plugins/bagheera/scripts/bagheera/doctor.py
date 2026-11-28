@@ -81,7 +81,10 @@ def run(stdout: TextIO, stderr: TextIO) -> int:
         if not shutil.which("git"):
             problems.append("git isn't on the PATH, so the Git hooks of this clone can't be "
                             "checked: install git")
-        if not setup.started(root):
+        broken = setup.settings_error(root)
+        if broken:
+            problems.append(f"{broken}: fix it so Claude Code reads it")
+        elif not setup.started(root):
             problems.append(f"{root} isn't set up for bunderlog's plugins: {names.SETUP_SKILL} "
                             "sets it up")
         for need in setup.needs(root):

@@ -129,6 +129,16 @@ def started(root: str) -> bool:
     return isinstance(plugins, dict) and plugins.get(PLUGINS[0]) is True
 
 
+def settings_error(root: str) -> str:
+    """Why the repo at `root`'s .claude/settings.json can't be read as a JSON object, "" where it
+    can or there is none: `started` reads such a file as no settings, a repo not set up."""
+    try:
+        _json_strict(os.path.join(root, names.PROJECT_SETTINGS))
+    except Stop as e:
+        return str(e)
+    return ""
+
+
 def turned_on(root: str) -> List[Tuple[str, str]]:
     """For each plugin setting a project up turns on that the repo at `root` turns on in its
     .claude/settings.json, its name and the version Claude Code records as installed for the repo,
@@ -824,7 +834,7 @@ def _json_strict(path: str) -> Dict[str, Any]:
     try:
         value = json.loads(text)
     except ValueError as e:
-        raise Stop(f"{path}: {e}") from None
+        raise Stop(f"{path} isn't valid JSON: {e}") from None
     if not isinstance(value, dict):
         raise Stop(f"{path}: not a JSON object")
     return value
