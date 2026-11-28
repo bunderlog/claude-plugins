@@ -211,6 +211,12 @@ def _lines(transcript: Union[str, bytes]) -> Iterator[Tuple[int, Dict[str, Any]]
         yield at, line
 
 
+def _claude_codes(line: Dict[str, Any]) -> bool:
+    """Whether Claude Code wrote the user's line `line`, not the user: its own meta text, or the
+    summary of a compacted context, which is Claude's words and repeats what came before."""
+    return line.get("isMeta") is True or line.get("isCompactSummary") is True
+
+
 def _typed(value: Any, kind: type) -> bool:
     return isinstance(value, kind) and (kind is bool or not isinstance(value, bool))
 
@@ -412,7 +418,7 @@ def condense(transcript: Union[str, bytes], id: str) -> Session:
             other += _size(line.get("attachment"))
         elif kind == "user" and not results:
             other += _size(line.get("message"))
-        if kind != "user" or line.get("isMeta"):
+        if kind != "user" or _claude_codes(line):
             continue
         if results:
             for b in bs:
@@ -681,7 +687,7 @@ def conversation(transcript: Union[str, bytes], most: int) -> str:
         text = _text_of(_blocks(line.get("message")))
         if kind == "assistant" and _trim(text):
             pass
-        elif kind != "user" or line.get("isMeta"):
+        elif kind != "user" or _claude_codes(line):
             continue
         elif _human(text) == "prompt":
             pass
@@ -905,7 +911,7 @@ def facts(transcript: Union[str, bytes]) -> Facts:
                             and workflow.startswith(names.BUILD + ":")):
                         workflows.append((b.id, workflow.split(":", 1)[1]))
             continue
-        if kind != "user" or line.get("isMeta"):
+        if kind != "user" or _claude_codes(line):
             continue
         results = [b for b in bs if b.type == "tool_result"]
         for b in results:

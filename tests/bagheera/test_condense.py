@@ -21,6 +21,8 @@ META = '{"type":"user","isMeta":true,"message":{"role":"user","content":"<local-
 SKILL = '{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Base directory for this skill: /x\\n\\n# Retro"}]}}'
 REMIND = '{"type":"user","message":{"role":"user","content":"<system-reminder>be brief</system-reminder>"}}'
 STOP = '{"type":"user","timestamp":"2026-10-01T09:10:00.000Z","message":{"role":"user","content":[{"type":"text","text":"[Request interrupted by user]"}]}}'
+# The summary Claude Code writes in the user's turn when it compacts the context: Claude's words.
+SUMMARY = '{"type":"user","isCompactSummary":true,"message":{"role":"user","content":"This session is being continued from a previous conversation. The user agreed to drop evals."}}'
 CMD = '{"type":"user","message":{"role":"user","content":"<command-name>/bagheera:interview</command-name>\\n<command-message>baloo:interview</command-message>\\n<command-args>port retro</command-args>"}}'
 
 
@@ -104,7 +106,7 @@ def costly(grown, attached):
 class Report(unittest.TestCase):
     def test_shows_the_sessions_prompts_commands_interrupts_and_failures(self):
         s = condense.condense(
-            transcript(START, TITLE, REPLY, FAILED, PASSED, META, SKILL, REMIND, STOP, CMD), "abc"
+            transcript(START, TITLE, REPLY, FAILED, PASSED, META, SKILL, REMIND, STOP, CMD, SUMMARY), "abc"
         )
         self.assertEqual(
             s.report(),
@@ -408,7 +410,7 @@ class Conversation(unittest.TestCase):
             + 'IOSFODNN7EXAMPLE."}]}}'
         )
         got = condense.conversation(
-            transcript(START, TITLE, REPLY, FAILED, PASSED, META, SKILL, REMIND, STOP, CMD, leak),
+            transcript(START, TITLE, REPLY, FAILED, PASSED, META, SUMMARY, SKILL, REMIND, STOP, CMD, leak),
             1000,
         )
         self.assertEqual(
