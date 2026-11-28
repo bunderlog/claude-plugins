@@ -334,8 +334,12 @@ class Work(unittest.TestCase):
     def test_not_utf8(self):
         dir = self.repo()
         testkit.git(dir, "config", "core.quotepath", "false")
-        with open(os.path.join(os.fsencode(dir), b"\xff\xfe"), "wb") as f:
-            f.write(b"\n")
+        try:
+            with open(os.path.join(os.fsencode(dir), b"\xff\xfe"), "wb") as f:
+                f.write(b"\n")
+        except OSError:
+            # macOS's file systems refuse a name that isn't UTF-8, so git never prints one there.
+            self.skipTest("the file system takes only UTF-8 names")
         self.assertEqual(statusline.work(dir, ""), statusline.Work("main", 1, 0))
 
     # Outside a repo there is no branch and nothing to count, and the line shows no ± or ↑.
