@@ -128,6 +128,21 @@ class Report(unittest.TestCase):
             "[1] prompt: use ***** for it", condense.condense(transcript(prompt), "abc").report()
         )
 
+    # Text is masked before it is cut: a token across a prompt's cut, or a private key whose
+    # header a failed command's kept end drops, would be too short or too plain to mask after.
+    def test_masks_before_it_cuts(self):
+        prompt = json.dumps(
+            {"type": "user", "message": {"role": "user", "content": "a " * 140 + "Xy1" * 14}}
+        )
+        self.assertIn(
+            "[1] prompt: " + "a " * 140 + "*****",
+            condense.condense(transcript(prompt), "abc").report(),
+        )
+        key = "-----BEGIN RSA " + "PRIVATE KEY-----\n" + "plain words\n" * 30
+        report = condense.condense(failure("cat k", "Exit code 1\n" + key), "abc").report()
+        self.assertIn("Exit code 1: *****", report)
+        self.assertNotIn("plain words", report)
+
     # A failed call's kind comes from its error, as Claude Code words it: a denial by one of the
     # plugin's Checks, or an earlier baloo's, shows which one.
     def test_names_the_kind_of_each_failure(self):
@@ -375,6 +390,13 @@ class Around(unittest.TestCase):
             "[4] assistant: " + "y" * 2000 + "\n"
             "[5] user result: AWS=*****",
         )
+
+    # A block is masked before it is cut to 2000 characters, so a key's block across the cut is
+    # masked whole, not left as a body without its header's end.
+    def test_masks_a_block_before_it_cuts(self):
+        text = "y" * 1990 + "-----BEGIN RSA " + "PRIVATE KEY-----\nplain words\n-----END RSA PRIVATE KEY-----"
+        line = json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}})
+        self.assertEqual(condense.around(transcript(line), 1, 0), "[1] assistant: " + "y" * 1990 + "*****")
 
 
 class Conversation(unittest.TestCase):

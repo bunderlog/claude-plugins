@@ -498,8 +498,9 @@ def _call(name: str, input: Dict[str, Any], cwd: str) -> str:
 
 
 def _clip(text: str, most: int) -> str:
-    """`text` on one line, cut to `most` characters."""
-    flat = " ".join(_fields(text))
+    """`text` masked, on one line, cut to `most` characters: masked first, as a cut could leave a
+    token too short to mask, or a key's body without its header (ADR transcripts)."""
+    flat = " ".join(_fields(mask(text)))
     if len(flat) > most:
         return flat[: most - 1] + "…"
     return flat
@@ -510,7 +511,7 @@ def _gist(e: Event, most: int) -> str:
     error usually is."""
     if e.kind != "exit":
         return _clip(e.text, most)
-    code, _, rest = e.text.partition("\n")
+    code, _, rest = mask(e.text).partition("\n")
     tail = " ".join(_fields(rest))
     if len(tail) > most:
         return code + ": …" + tail[len(tail) - most :]
@@ -645,7 +646,7 @@ _AROUND_CHARS = 2000
 
 def around(transcript: Union[str, bytes], at: int, radius: int) -> str:
     """The lines of the Transcript `transcript` within `radius` of its line `at`, numbered as in a
-    report: their text, tool calls and results, each cut to _AROUND_CHARS, masked. It is what a
+    report: their text, tool calls and results, each masked, then cut to _AROUND_CHARS. It is what a
     Retro reads instead of the raw Transcript, so a Secret an earlier session printed doesn't reach
     one more context (ADR transcripts)."""
     out: List[str] = []
@@ -660,13 +661,13 @@ def around(transcript: Union[str, bytes], at: int, radius: int) -> str:
         head = f"[{n}] {_str(line, 'type')}"
         for b in _blocks(line.get("message")):
             if b.type == "text" and _trim(b.text):
-                out.append(head + ": " + b.text[:_AROUND_CHARS])
+                out.append(head + ": " + mask(b.text)[:_AROUND_CHARS])
             elif b.type == "tool_use":
                 out.append(head + " calls " + _call(b.name, b.input, cwd))
             elif b.type == "tool_result":
                 failed = " (failed)" if b.is_error else ""
                 text = _text_of(_content(b.content))
-                out.append(head + " result" + failed + ": " + text[:_AROUND_CHARS])
+                out.append(head + " result" + failed + ": " + mask(text)[:_AROUND_CHARS])
     return mask("\n".join(out))
 
 
