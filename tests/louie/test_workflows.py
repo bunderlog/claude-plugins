@@ -28,7 +28,9 @@ class Workflows(unittest.TestCase):
                 # A plain literal: no variable, call or spread, which drops the command.
                 self.assertNotRegex(re.sub(r"'(?:[^'\\]|\\.)*'", "''", body), r"\.\.\.|\w\(|\$\{")
                 listed = re.findall(r"\{ title: '([^']+)' \}", body)
-                called = set(re.findall(r"\bphase(?:\(|: )'([^']+)'", text[meta.end():]))
+                # A phase is a literal, or one of two a round picks: `round ? 'Rework' : 'Implement'`.
+                found = re.findall(r"\bphase(?:\(|: )(?:\w+ \? '([^']+)' : )?'([^']+)'", text[meta.end():])
+                called = {p for pair in found for p in pair if p}
                 # A nested Workflow's agents show in a group of its own, `▸ <name>`, which a
                 # title of that name in meta places among the phases.
                 nested = {f"▸ {n}" for n in re.findall(r"\bworkflow\('([^']+)'", text[meta.end():])}
@@ -44,7 +46,8 @@ class Workflows(unittest.TestCase):
             text = f.read()
         self.assertEqual(
             re.findall(r"\{ title: '([^']+)' \}", text),
-            ["Prepare", "▸ louie:plan", "Implement", "▸ louie:verify", "Pull request"],
+            ["Prepare", "▸ louie:plan", "Implement", "▸ louie:verify", "Review", "Rework",
+             "Pull request"],
         )
 
 

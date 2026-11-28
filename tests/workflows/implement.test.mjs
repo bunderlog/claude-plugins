@@ -55,6 +55,15 @@ test('implement reworks for a criterion met with no test', async () => {
   assert.match(calls.find((c) => c.label === 'rework 1').prompt, /no test[^\n]*\n- c1/)
 })
 
+test('implement puts the review and the rework each in a phase of its own, not the implementing\'s', async () => {
+  const { calls } = await run('implement', 'x.md', stages({ verifications: [untested, pass] }))
+  const phases = Object.fromEntries(calls.map((c) => [c.label, c.phase]))
+  assert.equal(phases.implement, 'Implement')
+  assert.equal(phases.review, 'Review')
+  assert.equal(phases['review 1'], 'Review')
+  assert.equal(phases['rework 1'], 'Rework')
+})
+
 // A criterion only the person checks by hand stays untested: the rework changes nothing, and the
 // run opens the draft rather than fail.
 test('implement opens a draft when a criterion stays untested after a rework', async () => {
