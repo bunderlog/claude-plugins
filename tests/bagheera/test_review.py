@@ -211,6 +211,13 @@ class Runs(unittest.TestCase):
         self.start("{}", turn("a" * 210_000))
         self.assertIn("read only the last 200000 of the 210006 characters", show(self.root, self.data, "s"))
 
+    # A lone surrogate, which JSON can escape but UTF-8 can't hold, doesn't stop the review: it is
+    # written as a replacement character.
+    def test_a_lone_surrogate_is_reviewed(self):
+        started, seen = self.start("{}", turn("a" * 3000 + " done \\ud83d"))
+        self.assertTrue(started)
+        self.assertIn("done ?", read(seen, "stdin"))
+
     # Another clone or worktree of the same repo, logged under the same origin, keeps its
     # reviews' files in a folder of its own: a session there leaves this one's review to be told
     # here, rather than logging it as ended well for want of its files.

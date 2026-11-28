@@ -182,7 +182,8 @@ def start(
     settings.exclude(root, os.path.join(root, names.PROPOSALS))
     fd, name = tempfile.mkstemp(prefix="conversation-", dir=folder)
     try:
-        with os.fdopen(fd, "w+", encoding="utf-8") as stdin:
+        # A lone surrogate, which JSON can escape but UTF-8 can't hold, is replaced, not raised.
+        with os.fdopen(fd, "w+", encoding="utf-8", errors="replace") as stdin:
             stdin.write(conversation)
             stdin.seek(0)
             id = review_id(datetime.now(timezone.utc), session)

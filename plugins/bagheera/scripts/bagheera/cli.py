@@ -331,7 +331,7 @@ def session_ended(session: str, transcript_path: str, root: str) -> int:
     if claude:
         try:
             review.start(claude, plugin, root, data, session, transcript)
-        except OSError:
+        except (OSError, ValueError):  # ValueError: text a file can't hold; the count goes on
             pass
     if not review.headless():
         assess.record(data, session, transcript_path, root)
