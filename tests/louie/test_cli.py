@@ -268,6 +268,26 @@ class SessionEnd(unittest.TestCase):
         self.assertEqual((code, err), (0, ""))
         self.assertIn("The python Guideline applies to", out)
 
+    # A subagent's Read gives the subagent the Guideline, and the main thread still gets it at its
+    # own; each subagent gets it once too (ADR guidelines: once a session, in each context).
+    def test_a_subagent_gives_the_main_thread_none_of_its_guidelines(self):
+        dir = in_repo(self)
+        write(os.path.join(dir, "a.py"), "x = 1\n")
+
+        def read_(agent=None, tool="Read"):
+            call = {"session_id": "m1", "tool_name": tool,
+                    "tool_input": {"file_path": os.path.join(dir, "a.py")}}
+            if agent:
+                call["agent_id"] = agent
+            code, out, err = run("post-tool-use", stdin=json.dumps(call))
+            self.assertEqual((code, err), (0, ""))
+            return out
+
+        self.assertIn("The python Guideline applies to", read_("sub1"))
+        self.assertEqual(read_("sub1"), "")
+        self.assertIn("The python Guideline applies to", read_(tool="Edit"))
+        self.assertEqual(read_(), "")
+        self.assertIn("The python Guideline applies to", read_("sub2"))
 
 
 

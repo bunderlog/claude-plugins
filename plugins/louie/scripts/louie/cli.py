@@ -162,7 +162,8 @@ def subagent_start(text: str, stdout: TextIO) -> int:
 def post_tool_use(text: str, stdout: TextIO) -> int:
     """The PostToolUse Hook on Claude's reads, edits and Bash commands, and the PostToolUseFailure
     Hook on its Bash commands. For a file in the repo, or a command, it gives Claude the Guidelines
-    of its subject or its task, once a session (ADR guidelines). For a file in the repo, in the
+    of its subject or its task, once a session to the main thread and once to each subagent (ADR
+    guidelines). For a file in the repo, in the
     main thread, it names first, in the same added context, the ADRs and PRDs that concern it,
     once a session each, but those Claude read there (PRD index); a subagent's call, which carries
     an `agent_id`, names and marks none. In a Session review's session it does nothing."""
@@ -201,7 +202,8 @@ def post_tool_use(text: str, stdout: TextIO) -> int:
         failed = event == "PostToolUseFailure"
         try:
             given = guidelines.for_command(
-                plugin, data, session, command, failed, output, guidelines.EVERY, root, cwd
+                plugin, data, session, command, failed, output, guidelines.EVERY, root, cwd,
+                agent,
             )
         except OSError:
             given = ""
@@ -225,7 +227,7 @@ def post_tool_use(text: str, stdout: TextIO) -> int:
     room = guidelines.ROOM - guidelines.size(named)
     try:
         given = guidelines.for_file(
-            plugin, data, session, rel, guidelines.EVERY, tool, created, room
+            plugin, data, session, rel, guidelines.EVERY, tool, created, room, agent
         )
     except OSError:
         given = ""

@@ -333,11 +333,11 @@ KEPT = 7 * 24 * 3600
 
 def for_file(
     plugin: str, data: str, session: str, rel: str, on: Dict[str, bool], tool: str = "Read",
-    created: bool = False, room: int = ROOM,
+    created: bool = False, room: int = ROOM, agent: str = "",
 ) -> str:
     """What Claude is to be told of the Guidelines `on` whose subject the file at `rel`, from the
     repo's root, is, now that the tool `tool` read or changed it, `created` where a Write made it
-    new, in `room` bytes (see give)."""
+    new, in `room` bytes, to the subagent `agent` or the main thread (see give)."""
     due = [n for n, f in BY_PATH.items() if f(rel)]
     if tool != "Read":
         due += [n for n, f in BY_EDIT.items() if f(rel)]
@@ -346,7 +346,9 @@ def for_file(
     if tool != "Read":
         _mark_red_step(data, session, rel)
     verb = "created" if created else "read or changed"
-    return give(plugin, data, session, due, on, f"{rel}, which you just {verb}", rel, room)
+    return give(
+        plugin, data, session, due, on, f"{rel}, which you just {verb}", rel, room, agent
+    )
 
 
 def _red_step(data: str, session: str) -> str:
@@ -477,14 +479,14 @@ def _updates(p: Program) -> bool:
 
 def for_command(
     plugin: str, data: str, session: str, command: str, failed: bool, output: str,
-    on: Dict[str, bool], root: str = "", cwd: str = "",
+    on: Dict[str, bool], root: str = "", cwd: str = "", agent: str = "",
 ) -> str:
     """What Claude is to be told of the Guidelines `on` whose task the Bash command `command` shows,
     `failed` where it exited with an error, after it printed `output` (see give): debugging for a
     run of tests or checks that failed, but one meant to fail (see _failure_meant), ci for a look
     at a CI run that shows a failure, dependencies for a change to the dependencies; and the
     Guideline of each file of the repo at `root` the command, run in `cwd`, names, as a Read of it
-    gives (ADR guidelines)."""
+    gives (ADR guidelines); to the subagent `agent` or the main thread (see give)."""
     found = programs(command)
     due = []
     if (
@@ -501,7 +503,10 @@ def for_command(
         due += [n for n, f in BY_PATH.items() if f(rel)]
     short = " ".join(command.split())
     short = short if len(short) <= 80 else short[:79] + "…"
-    return give(plugin, data, session, due, on, f"`{short}`, which you just ran", "$ " + short)
+    return give(
+        plugin, data, session, due, on, f"`{short}`, which you just ran", "$ " + short,
+        agent=agent,
+    )
 
 
 # A word of a command that may be a file's path: no quote, space or shell operator in it.
@@ -530,14 +535,17 @@ def _named_files(command: str, root: str, cwd: str) -> List[str]:
 
 def give(
     plugin: str, data: str, session: str, due: List[str], on: Dict[str, bool], about: str,
-    logged: str, room: int = ROOM,
+    logged: str, room: int = ROOM, agent: str = "",
 ) -> str:
     """What Claude is to be told of the Guidelines `due`, in their order, that `on` turns on and
     the session `session` hasn't been given yet: each one's whole text, from the plugin at
     `plugin`, as applying to `about`, while the text stays within `room` bytes; past it, a line
     naming each other one's file to read, which isn't marked, so its next signal gives it whole.
-    Each one given whole is marked for the session and logged in the plugin's data folder `data`,
-    a line each: when, in UTC, the session, the Guideline and `logged`, the file or the command.
+    Each one given whole is marked for the session's subagent `agent`, or its main thread where
+    there is none, as what one context holds doesn't reach the other: a subagent that read a `.py`
+    file first left the main thread that edits it without `python`. It is logged in the plugin's
+    data folder `data`, a line each: when, in UTC, the session, the Guideline and `logged`, the file
+    or the command.
     It is "" where none is due. A file it can't read or write raises OSError."""
     due = [n for n in dict.fromkeys(due) if on.get(n)]
     if not due or not data:  # without its data folder, it can't give each one only once
@@ -545,7 +553,7 @@ def give(
     folder = os.path.join(data, "guidelines")
     shown = os.path.join(folder, "shown")
     _forget(shown)
-    seen = os.path.join(shown, session)
+    seen = os.path.join(shown, f"{session}.{agent}" if agent else session)
     given = _lines(seen)
     text: List[str] = []
     new: List[str] = []
