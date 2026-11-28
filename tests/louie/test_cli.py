@@ -256,6 +256,20 @@ class SessionEnd(unittest.TestCase):
         self.assertEqual(bash("s6", "grep -rn x scripts/"), "")
         self.assertEqual(bash("s1", "cat scripts/a.py"), "")
 
+    # A NUL byte in a command, which no path can hold, gives no Guideline and doesn't fail.
+    def test_a_nul_in_a_command(self):
+        dir = in_repo(self)
+        write(os.path.join(dir, "a.py"), "x = 1\n")
+        stdin = json.dumps({
+            "session_id": "s1", "tool_name": "Bash", "cwd": dir,
+            "tool_input": {"command": "cat \u0000a.py a.py"},
+        })
+        code, out, err = run("post-tool-use", stdin=stdin)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("The python Guideline applies to", out)
+
+
+
 
 if __name__ == "__main__":
     unittest.main()

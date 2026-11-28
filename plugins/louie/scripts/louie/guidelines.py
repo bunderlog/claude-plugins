@@ -518,6 +518,8 @@ def _named_files(command: str, root: str, cwd: str) -> List[str]:
     real_root = os.path.realpath(root)
     out: List[str] = []
     for word in dict.fromkeys(_WORD.findall(command)):
+        if "\0" in word:  # no path holds a NUL, and realpath raises on one
+            continue
         path = os.path.realpath(os.path.join(base, os.path.expanduser(word)))
         rel = os.path.relpath(path, real_root)
         if rel == ".." or rel.startswith(".." + os.sep) or not os.path.isfile(path):
