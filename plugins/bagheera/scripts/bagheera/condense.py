@@ -800,8 +800,13 @@ class Facts:
 
 _EDITS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 _DENIED = re.compile(
-    r"hook error: (?:" + names.PLUGIN + "|" + names.KNOWLEDGE + r"):([a-z-]+): (\S*)"
+    r"hook error: (?:" + names.PLUGIN + "|" + names.KNOWLEDGE + r"):([a-z-]+): (.*)"
 )
+# A denial's reason: what it names comes before its verb, such as `echo $TOKEN prints a secret`.
+_ENV_FILE = re.compile(r"(\S+) is an env file")
+_VERB = re.compile(r" (?:prints|bypasses|turns|changes|holds|is) ")
+# A variable's name, such as TOKEN in `echo $TOKEN`, or HUSKY in `HUSKY=0`.
+_VARIABLE = re.compile(r"\$?\b([A-Z][A-Z0-9_]*[A-Z0-9])\b")
 # The plugins whose session start Facts tells apart, by the name its text starts with; louie's
 # index of Guidelines starts with its own words instead.
 _STARTS = (names.PLUGIN, names.KNOWLEDGE, names.BUILD)
@@ -836,6 +841,23 @@ def _plugin_of(text: str) -> str:
         if head.startswith(name + ":"):
             return name
     return names.BUILD if head.startswith(_GUIDELINES) else "other"
+
+
+def _denied(reason: str) -> Optional["re.Pattern[str]"]:
+    """What a later call must name to reach what the denial `reason` refused, as a whole word: the
+    env file, by its name; the variable it named; else the whole of what it named, such as
+    `gh auth token`. Not the first word alone, which `echo build finished` shares with `echo
+    $TOKEN`."""
+    m = _ENV_FILE.match(reason)
+    if m:
+        what = os.path.basename(m.group(1).rstrip(":,."))
+    else:
+        named = _VERB.split(reason, 1)[0]
+        variables = _VARIABLE.findall(named)
+        what = variables[-1] if variables else named
+    if not what:
+        return None
+    return re.compile(r"(?<![\w.-])" + re.escape(what) + r"(?![\w-])")
 
 
 def cwd(path: str) -> str:
@@ -953,13 +975,13 @@ def facts(transcript: Union[str, bytes]) -> Facts:
         if not m:
             continue
         d = Denial(id, m.group(1), _clip(calls[id][1], _CALL_CHARS))
-        target = os.path.basename(m.group(2).rstrip(":,.")) if m.group(2) else ""
+        target = _denied(m.group(2))
         for later in moves[i + 1 :]:
             if not later:
                 break
             if d.followed == "nothing":
                 d.followed = "went-on"
-            if later not in failed and target and target in calls[later][1]:
+            if later not in failed and target and target.search(calls[later][1]):
                 d.followed = "another-way"
                 break
         f.denials.append(d)
