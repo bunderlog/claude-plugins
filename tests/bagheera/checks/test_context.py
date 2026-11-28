@@ -1,5 +1,6 @@
 import json
 import os
+import time
 import unittest
 
 from bagheera.checks import ALLOW_SECRET, no_secrets_in_context
@@ -245,6 +246,16 @@ class NoSecretsInContext(unittest.TestCase):
         ]:
             with self.subTest(call=given):
                 self.assertEqual(no_secrets_in_context(given, self.dir), "")
+
+    # A long script, as Claude writes in a here-document, is read well inside the Hook's 10 s
+    # timeout: past it Claude Code kills the Hook and the command runs with no Check.
+    def test_reads_a_long_script_in_time(self):
+        lines = "".join(f'x{i} = d.get("key_{i}", "default")\n' for i in range(5000))
+        command = "python3 - <<'EOF'\n" + lines + "print(open('.env').read())\nEOF"
+        started = time.monotonic()
+        why = no_secrets_in_context(bash(command), self.dir)
+        self.assertLess(time.monotonic() - started, 1.0)
+        self.assertTrue(why.startswith(".env is an env file"))
 
     # An Env file that can't be read, such as a folder of that name, counts as unmarked.
     def test_counts_an_unreadable_env_file_as_unmarked(self):

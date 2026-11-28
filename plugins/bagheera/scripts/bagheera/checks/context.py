@@ -451,7 +451,9 @@ def _inline_code(p: Program, dir: str) -> str:
     codes = [p.args[i + 1] for i, a in enumerate(p.args[:-1]) if a in options] + [p.stdin]
     for code in codes:
         for m in _QUOTED.finditer(code):
-            if re.search(r"\s", m[2]) or _COMPARED.search(code[: m.start()]):
+            # Only the few characters before the name: searching all the code before it, for each
+            # name, took a long script past the Hook's timeout.
+            if re.search(r"\s", m[2]) or _COMPARED.search(code, max(0, m.start() - 64), m.start()):
                 continue
             why = _secret_file(m[2], dir)
             if why:
