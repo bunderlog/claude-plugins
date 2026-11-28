@@ -2,6 +2,14 @@
 
 The marketplace's Releases, newest first.
 
+## 0.81.2 — 2026-11-28
+
+### bagheera
+
+#### Fixes
+
+- bagheera: the assessment counts a Guideline before an edit only where louie was on (5e5d273)
+
 ## 0.81.1 — 2026-11-28
 
 ### bagheera
