@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -663,7 +664,8 @@ def _tidy(root: str, data: str, review: str, all_items: List[Item]) -> None:
             return
     decided = os.path.join(_folder(root, data), "decided")
     os.makedirs(decided, mode=0o700, exist_ok=True)
-    os.rename(
+    # shutil.move copies where a rename can't: the repo on another filesystem, as /mnt/c under WSL.
+    shutil.move(
         os.path.join(root, names.PROPOSALS, review + ".md"), os.path.join(decided, review + ".md")
     )
     try:

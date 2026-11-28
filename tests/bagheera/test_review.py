@@ -1,3 +1,4 @@
+import errno
 import os
 import time
 import unittest
@@ -499,6 +500,26 @@ class Decide(unittest.TestCase):
         self.assertIn("accepted, but its After is not in", review.decide(root, data, "R1", "P1", review.ACCEPTED))
         review.decide(root, data, "R1", "P1", review.REJECTED)
         self.assertEqual(read(os.path.dirname(review._log_file(data)), "session-review.log").count("\n"), 3)
+
+
+    # A review's file moves out of the repo even where the plugin's data folder is on another
+    # filesystem, as a repo on /mnt/c under WSL is, where a rename fails.
+    def test_moves_a_decided_file_across_filesystems(self):
+        root, data = repo_with(self), testkit.tempdir(self)
+        write(os.path.join(root, names.PROPOSALS, "R2.md"),
+              "# Session review R2\n\n## P1 · glossary · add · .about/glossary.md · Cart\n\n"
+              "After:\n~~~markdown\n**Cart**:\nTo buy.\n~~~\n")
+        rename = os.rename
+
+        def across(src, dst, *args, **kwargs):
+            if os.path.dirname(src).startswith(root) and not os.path.dirname(dst).startswith(root):
+                raise OSError(errno.EXDEV, "Invalid cross-device link")
+            return rename(src, dst, *args, **kwargs)
+
+        with mock.patch("os.rename", across):
+            review.decide(root, data, "R2", "P1", review.REJECTED)
+        self.assertFalse(os.path.exists(os.path.join(root, names.PROPOSALS, "R2.md")))
+        self.assertIn("Cart", read(os.path.join(review._folder(root, data), "decided"), "R2.md"))
 
 
 class Repo(unittest.TestCase):
