@@ -6,6 +6,8 @@ export const meta = {
     { title: 'Prepare' },
     { title: 'Rebase' },
     { title: '▸ louie:verify' },
+    { title: 'Review' },
+    { title: 'Rework' },
     { title: 'Merge' },
   ],
 }
@@ -260,7 +262,7 @@ async function verify(r) {
       const impl = await agent(
         `Stage: rework\nPull request: #${r.number}\nTicket: ${p.ticket}\nWork in ${r.where}, its head ${head}, its base ${base}.\n\n` +
           `The Verification's and the review's findings to fix:\n${findings}`,
-        { agentType: 'louie:implementer', schema: REWORK_SCHEMA, label: label(r, `rework ${round}`), phase: 'Rebase' },
+        { agentType: 'louie:implementer', schema: REWORK_SCHEMA, label: label(r, `rework ${round}`), phase: 'Rework' },
       )
       if (!impl) return { stopped: end(r, 'blocked:tooling', 'the rework stage returned nothing') }
       if (impl.outcome === 'checks-failed') return { stopped: end(r, 'blocked:checks', impl.blocker) }
@@ -283,7 +285,7 @@ async function verify(r) {
           agentType: 'louie:reviewer',
           schema: REVIEW_SCHEMA,
           label: label(r, round ? `review ${round}` : 'review'),
-          phase: 'Rebase',
+          phase: 'Review',
         }),
     ])
     if (verified && verified.error) return { stopped: end(r, 'blocked:tooling', `the verify Workflow failed: ${verified.error}`) }
