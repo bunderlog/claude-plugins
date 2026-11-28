@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import os
@@ -836,16 +837,36 @@ def _outcome(folder: str, id: str) -> Tuple[bool, str, str]:
 def _ended(root: str, data: str) -> List[str]:
     """Logs the end of each review of the repo at `root` that ended since, and returns what to tell
     the user of them: a review that failed, and one that read only the end of a conversation. Each
-    is told once, to the first session that looks."""
+    is told once, to the first session that looks: the log is read and added to under a lock, as
+    two sessions may start at once."""
+    file = _runs_file(data)
+    try:
+        os.makedirs(os.path.dirname(file), mode=0o700, exist_ok=True)
+        lock = os.open(file + ".lock", os.O_WRONLY | os.O_CREAT, 0o600)
+    except OSError:
+        return []
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _ended_locked(root, data)
+    finally:
+        os.close(lock)
+
+
+def _ended_locked(root: str, data: str) -> List[str]:
     name, folder = repo(root), _folder(root, data)
-    started: Dict[str, str] = {}
+    started: Dict[str, Tuple[str, str]] = {}
     for field in _runs(data, name):
         if field[3] == "started":
-            started[field[2]] = field[5]
+            started[field[2]] = (field[0], field[5])
         else:
             started.pop(field[2], None)
     lines: List[str] = []
-    for id, detail in started.items():
+    for id, (at, detail) in started.items():
+        # Another clone or worktree of the repo, logged under the same origin, keeps its reviews'
+        # files in a folder of its own: a review with none here is that one's to tell, until a
+        # week has deleted its files anyway.
+        if not _has_files(folder, id) and not _older(at, _KEPT):
+            continue
         done, failed, cost = _outcome(folder, id)
         if not done:
             continue
@@ -866,6 +887,21 @@ def _ended(root: str, data: str) -> List[str]:
                 "session's conversation, so nothing settled before them is proposed: tell the user"
             )
     return lines
+
+
+def _has_files(folder: str, id: str) -> bool:
+    base = os.path.join(folder, id)
+    return any(os.path.exists(base + ext) for ext in (".pid", ".txt", ".err"))
+
+
+def _older(at: str, seconds: float) -> bool:
+    """Whether the time `at`, as the logs write it, is more than `seconds` ago; true for one that
+    doesn't parse."""
+    try:
+        t = datetime.strptime(at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return True
+    return datetime.now(timezone.utc).timestamp() - t.timestamp() > seconds
 
 
 def week(root: str, data: str) -> Tuple[int, float]:

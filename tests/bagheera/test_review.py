@@ -1,5 +1,6 @@
 import errno
 import os
+import threading
 import time
 import unittest
 from unittest import mock
@@ -53,6 +54,14 @@ def read(folder, name):
             return f.read()
     except OSError:
         return ""
+
+
+def slow(f):
+    """`f`, which first lets the other threads run, so that two sessions read the log together."""
+    def run(*args):
+        time.sleep(0.05)
+        return f(*args)
+    return run
 
 
 def entrypoint(test, value):
@@ -201,6 +210,33 @@ class Runs(unittest.TestCase):
     def test_a_conversation_read_only_in_part_is_told(self):
         self.start("{}", turn("a" * 210_000))
         self.assertIn("read only the last 200000 of the 210006 characters", show(self.root, self.data, "s"))
+
+    # Another clone or worktree of the same repo, logged under the same origin, keeps its
+    # reviews' files in a folder of its own: a session there leaves this one's review to be told
+    # here, rather than logging it as ended well for want of its files.
+    def test_a_review_is_told_in_its_own_clone(self):
+        self.start('{"is_error":true,"result":"Not logged in"}', turn("a" * 3000))
+        other = os.path.realpath(repo_with(self))
+        self.assertEqual(review.repo(other), review.repo(self.root))
+        self.assertNotIn("the Session review", show(other, self.data, "s1"))
+        self.assertIn("failed, so nothing of its session is proposed: Not logged in", show(self.root, self.data, "s2"))
+        self.assertEqual(review.week(self.root, self.data)[0], 1)
+
+    # Two sessions looking at once log a review's end once, and only one is told.
+    def test_a_review_ends_once_in_two_sessions_at_once(self):
+        self.start('{"is_error":true,"result":"Not logged in"}', turn("a" * 3000))
+        ended = []
+        threads = [
+            threading.Thread(target=lambda: ended.append(review._ended(self.root, self.data)))
+            for _ in range(8)
+        ]
+        with mock.patch.object(review, "_outcome", slow(review._outcome)):
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+        self.assertEqual(sum(len(e) for e in ended), 1)
+        self.assertEqual(review.week(self.root, self.data)[0], 1)
 
     # The Proposals' layout leaves a blank line before each fence, as a project's Markdown linter
     # wants (MD031), since it reads the folder on disk though git leaves it out.
