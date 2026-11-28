@@ -1,13 +1,14 @@
 """louie's MCP server `code-host`: its tools on GitHub through `gh` and on Bitbucket Cloud through
 its API, both stubbed, and the server spoken to over stdio (PRD code-host, ADR code-host)."""
 
+import io
 import json
 import os
 import subprocess
 import sys
 import unittest
 
-from louie import codehost
+from louie import codehost, mcp
 from tests import testkit
 from tests.louie.commands import PLUGIN, RUN
 
@@ -508,6 +509,23 @@ class Server(unittest.TestCase):
         self.assertEqual(json.loads(result["content"][0]["text"]), {
             "host": "github", "default_branch": "main", "tip": BASE, "methods": ["merge"]})
         self.assertEqual(replies[4]["error"]["code"], -32601)
+
+    # A tool's name that isn't a string, or arguments that aren't an object, get an error, and
+    # the server answers the next message.
+    def test_a_malformed_call_leaves_the_server_running(self):
+        messages = [
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": ["repo"]}},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": {"a": 1}}},
+            {"jsonrpc": "2.0", "id": 3, "method": "ping"},
+        ]
+        out = io.StringIO()
+        self.assertEqual(
+            mcp.serve(io.StringIO("".join(json.dumps(m) + "\n" for m in messages)), out), 0
+        )
+        replies = {r["id"]: r for r in map(json.loads, out.getvalue().splitlines())}
+        self.assertEqual(replies[1]["error"]["code"], -32602)
+        self.assertEqual(replies[2]["error"]["code"], -32602)
+        self.assertEqual(replies[3]["result"], {})
 
 
 class Stages(unittest.TestCase):

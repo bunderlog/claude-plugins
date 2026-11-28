@@ -62,8 +62,8 @@ def _answer(message: Dict[str, Any], tool: Call) -> Optional[Dict[str, Any]]:
         ]}
     elif method == "tools/call":
         name = params.get("name", "")
-        if name not in codehost.TOOLS:
-            return _error(message, -32602, "no tool %r" % name)
+        if not isinstance(name, str) or name not in codehost.TOOLS:
+            return _error(message, -32602, "no tool %r" % (name,))
         try:
             answer = tool(name, params.get("arguments") or {})
         except Exception as e:  # noqa: BLE001 - the server must answer and live on
