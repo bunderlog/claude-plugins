@@ -7,6 +7,8 @@ export const meta = {
     { title: '▸ louie:plan' },
     { title: 'Implement' },
     { title: '▸ louie:verify' },
+    { title: 'Review' },
+    { title: 'Rework' },
     { title: 'Pull request' },
   ],
 }
@@ -188,7 +190,7 @@ async function build(r) {
         agentType: 'louie:implementer',
         schema: IMPLEMENT_SCHEMA,
         label: label(r, round ? `rework ${round}` : 'implement'),
-        phase: 'Implement',
+        phase: round ? 'Rework' : 'Implement',
       },
     )
     if (!impl) return end(r, 'blocked:tooling', `the ${mode} stage returned nothing`)
@@ -212,7 +214,7 @@ async function build(r) {
           agentType: 'louie:reviewer',
           schema: REVIEW_SCHEMA,
           label: label(r, round ? `review ${round}` : 'review'),
-          phase: 'Implement',
+          phase: 'Review',
         }),
     ])
     if (verified && verified.error) return end(r, 'blocked:tooling', `the verify Workflow failed: ${verified.error}`)
