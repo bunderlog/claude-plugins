@@ -2,6 +2,19 @@
 
 The marketplace's Releases, newest first.
 
+## 0.81.1 — 2026-11-28
+
+### bagheera
+
+No feature changes or fixes.
+
+### louie
+
+#### Fixes
+
+- louie: /louie:merge shows its review and rework in phases of their own, not in its rebase's (b30bc92)
+- louie: /louie:implement shows its review and rework in phases of their own (1eeb972)
+
 ## 0.81.0 — 2026-11-28
 
 ### bagheera
