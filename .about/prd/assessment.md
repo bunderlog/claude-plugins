@@ -63,7 +63,9 @@ figures in it, so that decision can be about a part of any of them.
     prints whole in every session are not counted.
     For a Guideline a Read of its file kind gives or Claude reads (ADR guidelines: `go` for `.go`,
     `typescript`, `vue`, `writing-for-agents`), whether it was in the context before the session's
-    first edit of such a file in its repo, as the Hook gives none for a file outside it; `testing` and `dependencies` come after their first edit by design,
+    first edit of such a file in its repo, as the Hook gives none for a file outside it, counted
+    only in a session where louie was on, its session start in the Transcript: elsewhere no Hook
+    could give it; `testing` and `dependencies` come after their first edit by design,
     so for them and the rest only the sessions they came in;
   - each of louie's Workflows run (`plan`, `implement`, `verify`), a Workflow tool call running one,
     and how it ended as the task-notification of that run's task says (completed, failed,
@@ -165,6 +167,10 @@ figures in it, so that decision can be about a part of any of them.
 - A session whose Write of a `.ts` file got louie's Hook context cut by Claude Code to a preview
   naming `principles` counts `typescript` "0 of 1" and no session for `principles`.
   → test: tests/bagheera/test_assess.py "test_a_guideline_in_a_cut_context_is_not_in_it"
+- Of two sessions whose Hook gave `typescript` before an edit of a `.ts` file, one with louie's
+  session start and one with only an earlier baloo's, the report counts `typescript` in two
+  sessions and "1 of 1": a session without louie on counts no edit, as no Hook of louie's ran.
+  → test: tests/bagheera/test_assess.py "test_a_guideline_before_an_edit_counts_only_where_louie_is_on"
 - A session that writes a `.py` file outside its repo, then reads and edits one in it after
   louie's Hook gave `python`, and one that only writes a `.py` file outside it, count `python`
   "1 of 1".
