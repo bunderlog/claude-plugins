@@ -112,7 +112,7 @@ the user's yes; or by keeping every Proposal asked.
 
 ## Checking a PRD's Success signal after its Release
 
-2026-11-22 · user
+2026-11-22 · user · kept 2026-11-28
 
 Most PRDs name a Success signal with a window ("in the first 30 days after the Release"), but
 nothing reminds anyone to check it once the window ends: the Assessment counts how the plugins do,
@@ -124,7 +124,7 @@ end, or `/baloo:prd` checking signals whose window has passed; or by deciding no
 
 ## louie's agents can't read a Ticket kept in a tracker reached only by a connector
 
-2026-11-27 · user, while settling PRD code-host
+2026-11-27 · user, while settling PRD code-host · kept 2026-11-28
 
 `louie:planner`, `louie:implementer` and `louie:verifier` name only `Read, Grep, Glob, Bash` in
 their `tools:`, and an agent with that list gets no MCP tool, so a Workflow's stage reads a
