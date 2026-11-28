@@ -197,6 +197,17 @@ class Doctor(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertNotIn(off, out)
 
+    # Without git on the PATH, doctor still runs, and names git missing as a problem (ADR doctor).
+    def test_no_git(self):
+        dir = in_repo(self)
+        set_up(dir)
+        self.assertEqual(start(self)[0], 0)
+        os.environ["PATH"] = testkit.tempdir(self)
+        code, out = doctor_run(self)
+        self.assertEqual(code, 1, out)
+        self.assertIn("- git isn't on the PATH, so the Git hooks of this clone can't be checked: "
+                      "install git", problem_lines(out))
+
     # doctor names each of setup.needs a problem, with /bagheera:setup, and nothing else of what
     # setup fixes; a repo that isn't set up gets one line for its items (PRD setup).
     def test_setup_needs(self):

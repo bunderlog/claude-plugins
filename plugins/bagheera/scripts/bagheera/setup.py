@@ -160,10 +160,7 @@ def _hooks_off(root: str) -> str:
     """The command that turns on the Git hooks git tracks in the repo at `root`, in a layout setup
     knows, where this clone hasn't turned them on; "" otherwise (PRD visibility)."""
     for where in (GITHOOKS, HUSKY):
-        p = subprocess.run(["git", "--no-optional-locks", "-C", root, "ls-files", "--",
-                            where.folder], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                           text=True)
-        if p.stdout.strip():
+        if _git(root, "--no-optional-locks", "-C", root, "ls-files", "--", where.folder).strip():
             return "" if _git_config(root, "core.hooksPath") == where.hooks_path else where.command
     return ""
 
@@ -773,9 +770,18 @@ def _hathi(args: List[str]) -> str:
 
 
 def _git_config(root: str, key: str) -> str:
-    p = subprocess.run(["git", "-C", root, "config", "--get", key], stdout=subprocess.PIPE,
-                       stderr=subprocess.DEVNULL, text=True)
-    return p.stdout.strip()
+    return _git(root, "-C", root, "config", "--get", key).strip()
+
+
+def _git(root: str, *args: str) -> str:
+    """What git prints for `args`; "" where git isn't on the PATH or doesn't end, which doctor
+    names itself, rather than fail on (ADR doctor)."""
+    try:
+        p = subprocess.run(["git", *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                           text=True, errors="replace", timeout=TIMEOUT)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return p.stdout
 
 
 # A file that isn't UTF-8 is read and written back with its other bytes as they were, so setup

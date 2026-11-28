@@ -13,6 +13,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import shutil
 import time
 from typing import List, TextIO
 
@@ -77,6 +78,9 @@ def run(stdout: TextIO, stderr: TextIO) -> int:
 
     if root:
         problems += _left_in_local(dir)
+        if not shutil.which("git"):
+            problems.append("git isn't on the PATH, so the Git hooks of this clone can't be "
+                            "checked: install git")
         if not setup.started(root):
             problems.append(f"{root} isn't set up for bunderlog's plugins: {names.SETUP_SKILL} "
                             "sets it up")
