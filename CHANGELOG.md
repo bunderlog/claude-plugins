@@ -2,6 +2,14 @@
 
 The marketplace's Releases, newest first.
 
+## 0.81.4 — 2026-11-28
+
+### bagheera
+
+#### Fixes
+
+- bagheera: a Retro masks a value named as a Secret's, a hex or letters-only one too (6929216)
+
 ## 0.81.3 — 2026-11-28
 
 ### baloo
