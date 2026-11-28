@@ -783,7 +783,14 @@ def _read(path: str) -> str:
 
 
 def _write(path: str, text: str) -> None:
-    with open(path, "w", encoding="utf-8", errors=_BYTES) as f:
+    """Writes `text`, read with its line endings made \\n, to the file at `path`, with CRLF where
+    the file has them, so the lines setup adds don't turn a CRLF file to LF (PRD setup)."""
+    try:
+        with open(path, encoding="utf-8", errors=_BYTES, newline="") as f:
+            crlf = "\r\n" in f.read()
+    except OSError:
+        crlf = False
+    with open(path, "w", encoding="utf-8", errors=_BYTES, newline="\r\n" if crlf else "\n") as f:
         f.write(text)
 
 

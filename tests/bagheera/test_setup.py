@@ -279,6 +279,24 @@ class Setup(unittest.TestCase):
         self.setup()
         self.assertEqual(read(path), four)
 
+    # A file with CRLF line endings keeps them on the lines setup adds (PRD setup).
+    def test_crlf(self):
+        def got(rel):
+            with open(self.path(rel), "rb") as f:
+                return f.read()
+
+        for rel, text in [("CLAUDE.md", b"# App\r\n\r\nRun make test.\r\n"),
+                          (".gitignore", b"node_modules/\r\n"),
+                          ("README.md", b"# App\r\n\r\n## Development\r\n\r\nRun it.\r\n")]:
+            with open(self.path(rel), "wb") as f:
+                f.write(text)
+        self.setup("--hathi")
+        for rel in ("CLAUDE.md", ".gitignore", "README.md"):
+            data = got(rel)
+            self.assertEqual(data.count(b"\n"), data.count(b"\r\n"), (rel, data))
+        self.assertTrue(got("CLAUDE.md").startswith(b"# App\r\n\r\nRun make test.\r\n"))
+        self.assertIn("nothing to change", self.setup())
+
     # CLAUDE.md keeps its text, and gets one line importing .hathi.yml.
     def test_claude_md(self):
         write(self.path("CLAUDE.md"), "# CLAUDE.md\n\nRun make test.\n")
