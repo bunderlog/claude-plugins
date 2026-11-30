@@ -171,3 +171,17 @@ template `louie:new` writes. Settled by deciding whether louie ships one, and wh
 A skill can keep a log in `${CLAUDE_PLUGIN_DATA}` so its next run reports only what changed (the
 post's standup-post). Assess and retro could say what changed since their last run. Not checked
 whether their scripts already keep such a log. Settled by checking that, then deciding.
+
+## no-secrets-in-context misses `.claude/settings.local.json` and Atlassian tokens
+
+2026-11-30 · user, in a session in /home/cgs/tpm
+
+A Bash `grep … .claude/settings.local.json | sed …` passed the Check with no message; only
+Claude's own sed kept the token out, and the email came through. TPM's README tells everyone to put
+`JIRA_API_TOKEN`, `BITBUCKET_TOKEN` and the like in that file's `env` block, yet `_secret_file`
+in `checks/context.py` knows only Env files, key files and `_SECRET_FILES`. Separately,
+`_SECRET_KINDS` in `checks/secrets.py` has no Atlassian API token (`ATATT3…`, and Bitbucket's
+`ATCTT3…`), so `mask_secrets` would leave one in a Transcript. Settled by deciding how far the
+Check covers Claude's settings files (`settings.local.json` surely; `settings.json`, which Claude
+reads for permissions and hooks, perhaps only reads that keep the `env` values out), and by adding
+the Atlassian kinds once their published format is checked.
