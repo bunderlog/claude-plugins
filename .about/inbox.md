@@ -135,3 +135,39 @@ agents name the Jira server's tools. Not checked in a run. Settled by a run on a
 no `jira` client, and, if it fails, by the skill that starts the Workflow reading the Ticket in the
 main session, which has the connectors, and handing its text to the Workflow; where Tickets are
 kept stays as ADR tickets has it.
+
+## A Gotchas section in each skill
+
+2026-11-30 · claude.dev blog "Lessons from building Claude Code: how we use skills"
+
+The post calls a skill's Gotchas section, real failures added as they happen, its highest-signal
+content; none of the 13 SKILL.md here has one. Retro could propose a gotcha for the skill that
+failed, beside its changes to CLAUDE.md and settings. Settled by deciding whether skills get the
+section and whether retro feeds it, or by dropping it.
+
+## Hooks that a skill turns on only while it runs
+
+2026-11-30 · claude.dev blog "Lessons from building Claude Code: how we use skills"
+
+A skill's frontmatter can register hooks that last only for the session that invokes it (the
+post's `/careful` blocks `rm -rf`, force-push and `DROP TABLE`; `/freeze` blocks Edit and Write
+outside one folder). No skill here does this; bagheera's Checks are always on. A candidate is a
+freeze on the Ticket's worktree while louie's implementer builds, so it can't edit the person's
+checkout. Settled by deciding which Check, if any, becomes skill-scoped.
+
+## A skill that verifies the running product
+
+2026-11-30 · claude.dev blog "Lessons from building Claude Code: how we use skills"
+
+The post names product verification skills (Playwright or tmux driving the app, asserting state at
+each step) as the ones with the most measurable effect on output. `louie:verify` checks a change
+against what the project agreed, not the running app. A candidate is such a skill in the go-vue
+template `louie:new` writes. Settled by deciding whether louie ships one, and where.
+
+## Memory between runs of assess and retro
+
+2026-11-30 · claude.dev blog "Lessons from building Claude Code: how we use skills"
+
+A skill can keep a log in `${CLAUDE_PLUGIN_DATA}` so its next run reports only what changed (the
+post's standup-post). Assess and retro could say what changed since their last run. Not checked
+whether their scripts already keep such a log. Settled by checking that, then deciding.
