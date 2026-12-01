@@ -185,3 +185,13 @@ in `checks/context.py` knows only Env files, key files and `_SECRET_FILES`. Sepa
 Check covers Claude's settings files (`settings.local.json` surely; `settings.json`, which Claude
 reads for permissions and hooks, perhaps only reads that keep the `env` values out), and by adding
 the Atlassian kinds once their published format is checked.
+
+## no-secrets-in-context passes a read that doesn't name the Env file
+
+2026-12-01 · Claude, testing the Check for the team deck
+
+On 0.81.6, with `.env` in the folder, `grep -r VITE .` and `cp .env /tmp/x && cat /tmp/x` both
+pass, while `cat .env*`, `python3 -c "open('.env')"` and `env` are refused. Claude Code's own
+deny rules don't cover a recursive grep either. Settled by deciding whether the Check refuses a
+recursive read of a folder holding an Env file (or asks for `--exclude`), and a copy of one
+followed by a read of the copy, or keeps both as known limits.
