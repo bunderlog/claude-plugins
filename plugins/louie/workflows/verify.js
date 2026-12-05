@@ -73,7 +73,9 @@ const results = await parallel(
       `Source: ${s.title} only. Check the change against this one source, as your instructions' ` +
         `section for it says, and leave the other sources to the other verifiers.\n` +
         `The change: ${target || 'the default, the current branch and the working tree'}.`,
-      { agentType: 'louie:verifier', schema: SCHEMA, label: s.key },
+      // medium, not the session's effort: on 2026-12-05 it found as much as xhigh for about a third
+      // less (ADR verify).
+      { agentType: 'louie:verifier', effort: 'medium', schema: SCHEMA, label: s.key },
     ),
   ),
 )
