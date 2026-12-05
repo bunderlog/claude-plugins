@@ -215,3 +215,19 @@ PRD team-retro and ADR team-server settle that a Team server offers a tool that 
 and one that returns the reports the asker may read, and that a Team report is one text; not the
 tools' names, their inputs, or the fields a Team report holds, which the server needs to group
 Stalls. Settled by the Team server's PRD, written into ADR team-server.
+
+## Knowledge shared by teams on separate repos
+
+2026-12-05 · user
+
+Front, back and QA work in separate repos with a glossary in common and one of their own each; ADR
+about-folder gives each repo its own `.about/`, and only a monorepo one glossary. The first step
+needs nothing of bunderlog: the shared knowledge is a repo of its own, edited only in its own
+sessions, where baloo works on it whole, and each code repo imports it in its CLAUDE.md
+(`@../shared-knowledge/.about/glossary.md`), keeping its own terms in its own glossary. What that
+leaves out: the clone must sit at the same path beside each checkout (none in CI or cloud
+sessions), nothing pins its version, session start's index and the verifier know only the repo's
+own glossary, the `glossary` skill may write a shared term into the repo's own, a term in both goes
+unnoticed, and the whole shared glossary is in every session's context.
+Settled by Stalls in Retros or Team reports that come from one of these gaps: then a PRD for a
+shared layer the plugins read, such as a git submodule at a fixed path; or by none showing.
