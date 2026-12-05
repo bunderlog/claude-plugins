@@ -211,6 +211,17 @@ class Runs(unittest.TestCase):
         self.start("{}", turn("a" * 210_000))
         self.assertIn("read only the last 200000 of the 210006 characters", show(self.root, self.data, "s"))
 
+    # The review is told too, at the top of what it reads, that the conversation's start is left
+    # out; one read whole is told nothing.
+    def test_a_review_of_part_of_a_conversation_is_told_the_start_is_left_out(self):
+        _, seen = self.start("{}", turn("a" * 210_000))
+        self.assertTrue(
+            read(seen, "stdin").startswith("----- the conversation's first 10006 characters are left out -----\n\n"),
+            "want the cut marked",
+        )
+        _, seen = self.start("{}", turn("b" * 3000))
+        self.assertNotIn("left out", read(seen, "stdin"))
+
     # A lone surrogate, which JSON can escape but UTF-8 can't hold, doesn't stop the review: it is
     # written as a replacement character.
     def test_a_lone_surrogate_is_reviewed(self):

@@ -176,6 +176,12 @@ def start(
         return False
     read = min(len(added), _MAX_CHARS)
     conversation = added[len(added) - read :]
+    if read < len(added):
+        # Told, the review doesn't take a cut-off first line for where the session began.
+        conversation = (
+            f"----- the conversation's first {len(added) - read} characters are left out -----\n\n"
+            + conversation
+        )
     earlier = condense.conversation(transcript[:at], _MAX_CHARS - read) if at else ""
     if earlier:
         conversation = earlier + "\n\n" + _SEAM + "\n\n" + conversation
