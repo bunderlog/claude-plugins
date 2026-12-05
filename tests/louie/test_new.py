@@ -8,8 +8,9 @@ import re
 import shlex
 import subprocess
 import unittest
+from unittest import mock
 
-from louie import version
+from louie import new, version
 from tests import testkit
 from tests.louie import commands
 from tests.louie.commands import PLUGIN, run
@@ -21,6 +22,8 @@ MARKS = ("__NAME__", "__OWNER__", "__DATE__")
 URL_PASSWORD = re.compile(r"\b[A-Za-z][A-Za-z0-9+.-]*://[^\t-\r :/@]*:[^\t-\r /@$<{*][^\t-\r /@]*@")
 ENV_FILE = re.compile(r"(^|/)(\.env(\.[^/]*)?|\.envrc|[^/]*\.env)$")
 ENV_TEMPLATE = re.compile(r"\.(example|sample|template|dist)$")
+# The day `new` takes as today: a test run that crosses midnight would otherwise see two.
+TODAY = datetime.date(2026, 3, 14)
 
 
 def files(root):
@@ -62,6 +65,9 @@ class New(unittest.TestCase):
     def setUp(self):
         commands.env(self)
         testkit.repo(self)  # cuts git off from the machine's config for the whole test
+        clock = mock.patch.object(new, "datetime", wraps=datetime)
+        clock.start().date.today.return_value = TODAY
+        self.addCleanup(clock.stop)
 
     def test_writes_the_template(self):
         for name, make in [("a new folder", False), ("an empty folder", True)]:
@@ -74,7 +80,7 @@ class New(unittest.TestCase):
                 self.check(dest, out)
 
     def check(self, dest, out):
-        today = datetime.date.today().isoformat()
+        today = TODAY.isoformat()
         self.assertEqual(git(dest, "symbolic-ref", "HEAD"), "refs/heads/main")
         self.assertNotEqual(subprocess.run(
             ["git", "-C", dest, "rev-parse", "--verify", "-q", "HEAD"],
