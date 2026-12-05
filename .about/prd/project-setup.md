@@ -35,7 +35,10 @@ commit-checks-to-hathi; and `hathi doctor` reports no problem in each that has `
       turns that on once for the whole marketplace, in `/plugin`.
   - `CLAUDE.md`, made if missing, with a line that imports the file setting the commit format:
     `@.hathi.yml` where the project has `hathi`, else the project's own (a commitlint config);
-    with neither, no line.
+    with neither, no line. Where it has `hathi`, a line too with the rules of its format that
+    `.hathi.yml` doesn't show: a description in lowercase without a final period, a blank line
+    before the body, and every line within `max-length`, the body's too. In the 30 days to
+    2026-12-05, 28 of `conventional-commits`' 35 failures on Claude's commits broke one of them.
   - Where it has `hathi`, `.hathi.yml` listing `conventional-commits`' types in full, so Claude
     reads the format from it; every other Check at `hathi`'s defaults, on.
   - Git hooks in a folder the project commits: `.githooks/` by default, or the husky or lefthook
@@ -94,6 +97,10 @@ commit-checks-to-hathi; and `hathi doctor` reports no problem in each that has `
   <hook>` in each hook; the command in the README; `.about/proposals/` and
   `.claude/worktrees/` in `.gitignore`; the exact `hathi` pin; and the ADR.
   Checked by hand.
+- Setup in a repo with `hathi` writes the line of its rules into `CLAUDE.md` once, beside the
+  project's own text and its import of `.hathi.yml` in its own words, which it leaves.
+  → test: tests/bagheera/test_setup.py "Setup.test_claude_md"
+  → test: tests/bagheera/test_setup.py "Setup.test_claude_md_set_up_before"
 - In a fresh clone of a set-up project with `hathi`, after the README's command, a commit with the
   message `wip` and a commit that adds a made-up AWS access key ID (`AKIA` and 16 random
   characters from A–Z and 2–7, not a published example) are each refused, and `hathi doctor`
