@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import os
+import subprocess
 import unittest
-from typing import Any, List, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 from unittest import mock
 
-from bagheera import cli, deny, names, setup, version
+from bagheera import cli, deny, names, setup, statusline, version
 from tests import testkit
 
 # The plugin's folder in this repo.
@@ -137,3 +139,56 @@ def outside_repo(test: unittest.TestCase) -> str:
             test.skipTest("the temporary folders are inside a repo")
         d = os.path.dirname(d)
     return dir
+
+
+def patient_git(test: unittest.TestCase) -> None:
+    """For the rest of the test, the Status line waits 10 s for git, not its own 0.15 s, which a
+    real git's start alone can pass on a loaded machine: for a test of what git says, not of how
+    long the line waits."""
+    patch = mock.patch.object(statusline, "WAIT", 10.0)
+    patch.start()
+    test.addCleanup(patch.stop)
+
+
+class FakeGit:
+    """A git the code started: done at once, printing `out`, or, with `out` None, still running
+    whenever it is waited for, until killed."""
+
+    returncode = 0
+    stdout = None
+
+    def __init__(self, out: Optional[str]) -> None:
+        self.out = out
+        self.timeouts: List[Optional[float]] = []
+        self.killed = False
+
+    def communicate(self, timeout: Optional[float] = None) -> Tuple[str, str]:
+        self.timeouts.append(timeout)
+        if self.out is None:
+            raise subprocess.TimeoutExpired("git", timeout or 0)
+        return self.out, ""
+
+    def kill(self) -> None:
+        self.killed = True
+
+    def wait(self) -> int:
+        return 0
+
+
+@contextlib.contextmanager
+def fake_git(outs: Dict[str, str]) -> Iterator[List[FakeGit]]:
+    """Within the block, each git started is a FakeGit printing what `outs` gives for its
+    subcommand, the word after the Status line's `git --no-optional-locks -C <folder>`, and still
+    running for one `outs` lacks; any other program runs as it is. Yields the gits started."""
+    real = subprocess.Popen
+    started: List[FakeGit] = []
+
+    def popen(command: List[str], *args: Any, **kwargs: Any) -> Any:
+        if command[0] != "git":
+            return real(command, *args, **kwargs)
+        started.append(FakeGit(outs.get(command[4])))
+        return started[-1]
+
+    with mock.patch.object(subprocess, "Popen", side_effect=popen):
+        yield started
+

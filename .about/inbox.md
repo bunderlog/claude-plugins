@@ -182,15 +182,3 @@ own glossary, the `glossary` skill may write a shared term into the repo's own, 
 unnoticed, and the whole shared glossary is in every session's context.
 Settled by Stalls in Retros or Team reports that come from one of these gaps: then a PRD for a
 shared layer the plugins read, such as a git submodule at a fixed path; or by none showing.
-
-## test_always_slow fails under the full run
-
-2026-12-05 · `mise run check`
-
-`tests/bagheera/test_statusline.py` `Work.test_always_slow` failed once in a full run (`branch=''`
-where `main` was expected) and passed alone six times, with and without the change being tested.
-`statusline.work()` waits at most `WAIT`, 0.15 s, for its five gits together, and the test's fake
-git runs the real one for `branch` through a `sh`: under a full run, that start alone can pass
-0.15 s, so `branch` is killed and comes back empty. A test that depends on how fast the machine is
-breaks the rule that a test waits for a state, not a time. Settled by passing a long `wait` where
-the test checks the result rather than the speed, with a `status` that blocks until killed.

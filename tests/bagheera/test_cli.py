@@ -127,8 +127,11 @@ class Waiting(unittest.TestCase):
 
 
 class Line(unittest.TestCase):
-    # Drawing the whole line, with a git that takes a second, takes under 300 ms and shows what
-    # the draw before got (PRD status-line).
+    def setUp(self):
+        commands.patient_git(self)
+
+    # Drawing the whole line, with a git slower than it waits for, shows what the draw before got
+    # and leaves none of its gits running (PRD status-line).
     def test_slow_git(self):
         dir = in_repo(self)
         testkit.git(dir, "commit", "-q", "--allow-empty", "-m", "a")
@@ -137,14 +140,11 @@ class Line(unittest.TestCase):
         stdin = json.dumps({"session_id": "s1", "workspace": {"current_dir": dir, "project_dir": dir}})
         run("attention")  # what it found is fresh, so the line starts no check of its own
         _, first, _ = run("status-line", stdin=stdin)
-        bin = testkit.tempdir(self)
-        write(os.path.join(bin, "git"), "#!/bin/sh\nsleep 1\n", 0o755)
-        os.environ["PATH"] = bin + os.pathsep + os.environ["PATH"]
-        start = time.monotonic()
-        # The fake git prints nothing, which the background run would keep as the counts.
-        with mock.patch.object(statusline, "_refresh"):
+        # The background run would keep what a git that never ends gives, nothing, as the counts.
+        with commands.fake_git({}) as started, mock.patch.object(statusline, "_refresh"):
             _, again, _ = run("status-line", stdin=stdin)
-        self.assertLess(time.monotonic() - start, 0.3)
+        self.assertTrue(started)
+        self.assertTrue(all(git.killed for git in started))
         self.assertIn("main ±1", COLORS.sub("", again))
         self.assertEqual(COLORS.sub("", again), COLORS.sub("", first))
 
@@ -320,8 +320,11 @@ class SessionEnd(unittest.TestCase):
             "# Session review T\n\n## P1 · glossary · add · .about/glossary.md · Order\n\n"
             "After:\n~~~markdown\n**Order**:\nA request to buy.\n~~~\n"
         )
+        # The fake review runs until the test has seen it running and lets it go on.
+        go = os.path.join(testkit.tempdir(self), "go")
         write(os.path.join(bin, "claude"), (
-            "#!/bin/sh\ncat >/dev/null\nsleep 1\nmkdir -p .about/proposals\nprintf '%s' '"
+            f"#!/bin/sh\ncat >/dev/null\nwhile [ ! -e {go} ]; do sleep 0.01; done\n"
+            "mkdir -p .about/proposals\nprintf '%s' '"
             + proposal + "' > .about/proposals/T.md\necho 'P1 adds Order.'\n"
         ), 0o755)
         os.environ["PATH"] = bin + os.pathsep + os.environ["PATH"]
@@ -337,6 +340,7 @@ class SessionEnd(unittest.TestCase):
             self.assertEqual(code, 0)
             time.sleep(0.05)
         self.assertIn("Session review of an earlier session is still running", out)
+        write(go, "")
 
         def prompt():
             code, out, err = run("user-prompt-submit", stdin='{"session_id":"s1"}')

@@ -2,7 +2,6 @@ import dataclasses
 import json
 import os
 import re
-import shutil
 import subprocess
 import time
 import unicodedata
@@ -289,6 +288,9 @@ class Marks(unittest.TestCase):
 class Work(unittest.TestCase):
     """The branch and what the clone hasn't committed or pushed, beside it (PRD status-line)."""
 
+    def setUp(self):
+        commands.patient_git(self)
+
     def repo(self):
         dir = testkit.repo(self)
         testkit.git(dir, "commit", "-q", "--allow-empty", "-m", "a")
@@ -355,21 +357,22 @@ class Work(unittest.TestCase):
         self.assertNotIn("↑", line)
 
     # A git slower than the line waits for gives what the last draw got in that folder, or
-    # nothing on the first.
+    # nothing on the first; the line waits for it no longer than its wait, and kills it.
     def test_slow(self):
         dir = self.repo()
         data = testkit.tempdir(self)
         write(os.path.join(dir, "a"), "\n")
         self.assertEqual(statusline.work(dir, data), statusline.Work("main", 1, 0))
         write(os.path.join(dir, "b"), "\n")
-        with slow_git(self), mock.patch.object(statusline, "_refresh") as refresh:
-            start = time.monotonic()
-            self.assertEqual(statusline.work(dir, data), statusline.Work("main", 1, 0))
-            # Well short of the fake git's second, with room for a loaded machine: WAIT + 0.1 failed
-            # once in a full run that took 56 s instead of 15.
-            self.assertLess(time.monotonic() - start, 0.5)
-            self.assertEqual(statusline.work(dir, testkit.tempdir(self)), statusline.Work())
+        with commands.fake_git({}) as started, \
+                mock.patch.object(statusline, "_refresh") as refresh:
+            self.assertEqual(statusline.work(dir, data, 0.15), statusline.Work("main", 1, 0))
+            self.assertEqual(statusline.work(dir, testkit.tempdir(self), 0.15), statusline.Work())
             self.assertEqual(refresh.call_count, 2)
+        self.assertEqual(len(started), 10)
+        for git in started:
+            self.assertTrue(git.killed)
+            self.assertLessEqual(max(git.timeouts), 0.15)
 
     # A git always slower than the line waits for still shows what finished in time, the branch,
     # and a git run in the background with no such wait keeps the counts for the next draw (PRD
@@ -378,10 +381,13 @@ class Work(unittest.TestCase):
         dir = self.repo()
         data = testkit.tempdir(self)
         write(os.path.join(dir, "a"), "\n")
-        with slow_git(self, "status"), mock.patch.object(statusline, "_refresh") as refresh:
+        status_slow = {"branch": "main\n", "rev-parse": "abc1234\n", "rev-list": "0\n"}
+        with commands.fake_git(status_slow), \
+                mock.patch.object(statusline, "_refresh") as refresh:
             self.assertEqual(statusline.work(dir, data), statusline.Work("main", 0, 0))
             refresh.assert_called_once_with(dir, data)
-            statusline.refresh(dir, data)
+        statusline.refresh(dir, data)  # what the background run does, with a real git
+        with commands.fake_git(status_slow), mock.patch.object(statusline, "_refresh"):
             self.assertEqual(statusline.work(dir, data), statusline.Work("main", 1, 0))
 
     # The background git is started once at a time for a folder, and runs the line's own code.
@@ -416,20 +422,6 @@ class Work(unittest.TestCase):
         narrow = plain(default().render(in_, "main", 50, statusline.Marks(changed=3, ahead=2)))
         self.assertTrue(narrow.startswith("main ±3 ↑2"), narrow)
         self.assertNotIn("Opus", narrow)
-
-
-def slow_git(test, only=""):
-    """A git on the PATH that takes a second and does nothing, for the rest of the test's block;
-    with `only`, a git that takes a second for that command and is git for the others."""
-    bin = testkit.tempdir(test)
-    if only:
-        real = shutil.which("git")
-        write(os.path.join(bin, "git"),
-              f'#!/bin/sh\nfor a; do [ "$a" = {only} ] && sleep 1; done\nexec {real} "$@"\n')
-    else:
-        write(os.path.join(bin, "git"), "#!/bin/sh\nsleep 1\n")
-    os.chmod(os.path.join(bin, "git"), 0o755)
-    return mock.patch.dict(os.environ, {"PATH": bin + os.pathsep + os.environ["PATH"]})
 
 
 class Restart(unittest.TestCase):
@@ -637,6 +629,9 @@ class Defaults(unittest.TestCase):
 
 
 class Branch(unittest.TestCase):
+    def setUp(self):
+        commands.patient_git(self)
+
     def test_branch(self):
         folder = testkit.tempdir(self)
         with mock.patch.dict(
