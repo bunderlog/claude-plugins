@@ -192,3 +192,17 @@ In the 30 days to 2026-12-05 every late or missing one came from a louie without
 session still running louie 0.71.0 on 2026-12-02. The two sessions on 0.81.3 and later got each one before its first edit, 3 of 3.
 Settled by recording the louie version a session ran and counting a Guideline only from the version
 that gives it as now, or by the old sessions ageing out of the window by 2027-01-04.
+
+## A commit's description can't start with a glossary term
+2026-12-06 · Assessment
+`hathi`'s `conventional-commits` refuses a description starting in uppercase, and this project's
+terms are capitalized (Team report, PRD, Guideline): 4 of its 35 failures in the 30 days to
+2026-12-05 were one of them, and Claude reworded each ("a team's Team reports"). Settled in
+`hathi`'s repo, by letting a description start with a term the glossary defines, or by keeping the
+rule.
+
+## The Assessment counts `hathi`'s own tests of its Checks as failures
+2026-12-06 · Assessment
+In `hathi`'s repo Claude commits made-up tokens and bad subjects on purpose to try a Check: 19 of
+the 67 Git hooks' failures in the 30 days to 2026-12-05. Settled by leaving out a repo whose
+`.hathi.yml` is the Check's own, or by a note in the report.
