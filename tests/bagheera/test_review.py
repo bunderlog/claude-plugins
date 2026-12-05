@@ -1,7 +1,6 @@
 import errno
 import os
 import threading
-import time
 import unittest
 from unittest import mock
 
@@ -40,12 +39,8 @@ def conversation(chars):
 
 def wait(test, root, data):
     """Waits until no Session review of the repo at `root` runs."""
-    deadline = time.time() + 5
-    while time.time() < deadline:
-        if not review.running(root, data):
-            return
-        time.sleep(0.02)
-    test.fail("the Session review still runs after 5s")
+    if not testkit.until(lambda: not review.running(root, data)):
+        test.fail("the Session review still runs after 10 s")
 
 
 def read(folder, name):

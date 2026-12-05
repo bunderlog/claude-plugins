@@ -1,7 +1,6 @@
 import io
 import json
 import os
-import time
 import unittest
 from datetime import datetime, timezone
 
@@ -667,12 +666,7 @@ class SessionEnd(unittest.TestCase):
         self.assertEqual(cli.run(["session-end"], io.StringIO(text), out, io.StringIO()), 0)
 
     def wait(self):
-        deadline = time.time() + 10
-        while time.time() < deadline:
-            if assess.records(self.data):
-                return assess.records(self.data)
-            time.sleep(0.05)
-        return []
+        return testkit.until(lambda: assess.records(self.data))
 
     def test_the_session_is_counted_once_it_ends(self):
         self.end()

@@ -333,12 +333,12 @@ class SessionEnd(unittest.TestCase):
         end = json.dumps({"session_id": "s0", "transcript_path": transcript, "cwd": dir})
         self.assertEqual(run("session-end", stdin=end), (0, "", ""))
         # The review starts in a process the Hook detached, a moment after it returns.
-        out = ""
-        deadline = time.time() + 5
-        while "still running" not in out and time.time() < deadline:
+        def running():
             code, out, _ = start(self, "s1")
             self.assertEqual(code, 0)
-            time.sleep(0.05)
+            return out if "still running" in out else ""
+
+        out = testkit.until(running)
         self.assertIn("Session review of an earlier session is still running", out)
         write(go, "")
 
@@ -347,11 +347,7 @@ class SessionEnd(unittest.TestCase):
             self.assertEqual(code, 0, err)
             return out
 
-        shown = ""
-        deadline = time.time() + 5
-        while not shown and time.time() < deadline:
-            shown = prompt()
-            time.sleep(0.05)
+        shown = testkit.until(prompt)
         self.assertIn('"hookEventName":"UserPromptSubmit"', shown)
         self.assertIn("T P1 glossary add .about/glossary.md: Order", shown)
         self.assertIn(

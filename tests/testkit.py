@@ -8,8 +8,24 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
+from typing import Callable, TypeVar
 from unittest import mock
+
+T = TypeVar("T")
+
+
+def until(state: Callable[[], T], seconds: float = 10) -> T:
+    """What `state` returns once it is truthy, asked again until then; its last answer after
+    `seconds`, a cap so a test that never gets there fails rather than hangs. The one place a
+    test waits (tests/test_waits.py)."""
+    deadline = time.monotonic() + seconds
+    while True:
+        got = state()
+        if got or time.monotonic() >= deadline:
+            return got
+        time.sleep(0.02)
 
 
 def tempdir(test: unittest.TestCase) -> str:
