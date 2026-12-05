@@ -195,3 +195,14 @@ pass, while `cat .env*`, `python3 -c "open('.env')"` and `env` are refused. Clau
 deny rules don't cover a recursive grep either. Settled by deciding whether the Check refuses a
 recursive read of a folder holding an Env file (or asks for `--exclude`), and a copy of one
 followed by a read of the copy, or keeps both as known limits.
+
+## The verifier may not know a Workflow gives it the Guidelines index
+
+2026-12-05 · harness audit (`/claude-api harness-audit`)
+
+`plugins/louie/agents/verifier.md:35` says a Workflow run gives the verifier no Guidelines list,
+so it looks for louie's folder itself; but louie's `SubagentStart` Hook (`cli.py`
+`subagent_start`) gives the verifier that list. Claude Code's docs say `SubagentStart` fires for
+the Agent tool's subagents and say nothing of a Workflow's `agent()`. Settled by a Workflow run
+whose verifier logs whether the Hook's context reached it: if it does, the sentence goes; if not,
+it stays and the Hook's docstring says it doesn't reach a Workflow.
