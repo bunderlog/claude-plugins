@@ -1,6 +1,6 @@
 # A Verification is louie's verifier, one per source, run by the `verify` Workflow when asked
 
-Date: 2026-11-28
+Date: 2026-12-05
 
 A change can depart from what the project agreed (an ADR, a glossary term, a Guideline's rule, an
 Ticket's or PRD's acceptance criteria) without breaking a test, and the session that wrote it is the
@@ -42,7 +42,10 @@ can't check by reading, whether the change works when run, it names for `/verify
 Sonnet, whatever the user's model: across 21 Workflow runs to 2026-11-22, all on Claude Opus 5.5,
 the verifiers cost about $28 of $57, and the one case of the verifier finding a departure, run by
 hand on 2026-11-02 (`cancel_purchase` where the glossary avoids "purchase"), scored 0.67 with the
-plugin on both. Nothing turns it off but louie itself: a plugin's agent and Workflow can't be hidden
+plugin on both. It runs at effort medium, not the session's: on 2026-12-05, on a change seeded with
+five departures (an ADR, the glossary, `python.md`, a criterion with no test, one not done), three
+runs each found all five on Sonnet at medium for $0.092 a run, on Sonnet at xhigh for $0.134, and 14
+of 15 on Opus at low for $0.109, checking every source at once rather than one. Nothing turns it off but louie itself: a plugin's agent and Workflow can't be hidden
 from one project anyway.
 
 Session start's context doesn't reach a subagent, so the plugin adds a `SubagentStart` Hook for
@@ -54,6 +57,12 @@ reads the Guidelines that fit itself. Where `python3` is missing or the plugin f
 starts without the index and does the same.
 
 ## Considered options
+
+- The verifier at the session's effort (until 2026-12-05) — no setting, but at xhigh it found no
+  more than at medium, for about a half more.
+- The verifier on Opus at effort low — Anthropic's measurements on coding put it level with Sonnet
+  at its default for a little more; on the seeded change it cost more than Sonnet at medium and
+  missed a departure once.
 
 - Four agents: analyzing a Ticket, implementing, reviewing and testing (reviewing until
   2026-11-18, now `louie:reviewer` inside `implement` and `merge` only, as above) — analyzing is what the
