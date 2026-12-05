@@ -2,6 +2,20 @@
 
 The marketplace's Releases, newest first.
 
+## 0.82.0 — 2026-12-06
+
+### baloo
+
+#### Features
+
+- baloo: session start tells Claude to give an ADR it changes today's Date (a769e74)
+
+### bagheera
+
+#### Features
+
+- bagheera: setup writes hathi's commit rules into CLAUDE.md, and doctor names their absence (406ff73)
+
 ## 0.81.9 — 2026-12-05
 
 ### bagheera
