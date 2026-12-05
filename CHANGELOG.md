@@ -2,6 +2,20 @@
 
 The marketplace's Releases, newest first.
 
+## 0.81.9 — 2026-12-05
+
+### bagheera
+
+#### Fixes
+
+- bagheera: no Secret shows from a settings.local.json's env or a grep -r through an Env file (12837cf)
+- bagheera: an Atlassian or Bitbucket API token is masked in what a Retro reads (629a967)
+- bagheera: no-secrets-in-context lets through code that only writes an Env file (7622983)
+
+### louie
+
+No feature changes or fixes.
+
 ## 0.81.8 — 2026-12-05
 
 ### bagheera
