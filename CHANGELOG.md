@@ -2,6 +2,14 @@
 
 The marketplace's Releases, newest first.
 
+## 0.82.1 — 2026-12-06
+
+### bagheera
+
+#### Fixes
+
+- bagheera: setup's report runs doctor with the plugin's data folder (69cbf72)
+
 ## 0.82.0 — 2026-12-06
 
 ### baloo
