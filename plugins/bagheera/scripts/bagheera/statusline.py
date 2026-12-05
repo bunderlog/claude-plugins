@@ -528,7 +528,7 @@ class Work:
     ahead: int = 0
 
 
-def work(folder: str, data: str, wait: float = WAIT) -> Work:
+def work(folder: str, data: str, wait: Optional[float] = None) -> Work:
     """What git says of the clone `folder` is in. It runs nothing that fetches, runs git's
     commands side by side and waits for them at most `wait`, and past that gives the branch where
     that came in time, with the counts it last got in `folder`, kept in the plugin's data folder
@@ -536,6 +536,9 @@ def work(folder: str, data: str, wait: float = WAIT) -> Work:
     draw has the counts (PRD status-line)."""
     if not folder:
         return Work()
+    # WAIT is read here, not bound as the default, so a test can lengthen it for a real git on a
+    # loaded machine.
+    wait = WAIT if wait is None else wait
     base = ["git", "--no-optional-locks", "-C", folder]
     commands = [
         base + ["branch", "--show-current"],
