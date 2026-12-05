@@ -20,6 +20,8 @@ SECRETS = [
     ("a password in a URL", "ftp://dm:" + "hunter2-Pass" + "@10.0.0.1/devices"),
     ("a password in a URL", "redis://:" + "hunter2" + "@cache:6379"),
     ("a People Data Labs API key", "pdl_sdbx_" + "apikey_" + "a1B2" * 8),
+    ("an Atlassian API token", "ATATT3" + "xFfGF0" + "a1B2_-=" * 26),
+    ("an Atlassian API token", "ATCTT3" + "xFfGF0" + "a1B2_-=" * 26),
 ]
 AWS = SECRETS[2][1]
 

@@ -26,6 +26,9 @@ _SECRET_KINDS = [
         # People Data Labs publishes no format; this is the prefix of a real sandbox key, `sdbx`
         # taken as the environment, and a length that leaves out a short placeholder.
         ("a People Data Labs API key", r"\bpdl_[a-z]+_apikey_[A-Za-z0-9_-]{16,}"),
+        # Atlassian publishes no format: ATATT3 starts its API tokens, ATCTT3 Bitbucket's, as seen
+        # in one team's tokens; the length is left loose, the prefix being specific enough.
+        ("an Atlassian API token", r"\bAT[AC]TT3[A-Za-z0-9_=-]{20,}"),
         ("a JWT", r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{20,}"),
         # The password in a URL, between `://user:` and `@`, unless it is a placeholder: `$VAR`,
         # `${VAR}`, `<password>`, `****`.
