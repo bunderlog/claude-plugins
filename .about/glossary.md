@@ -152,6 +152,18 @@ what the session said.
 _Avoid_: measurement, which is a count made by hand (ADR measurement); telemetry
 _In code_: the `assess` skill; `bagheera/assess.py`
 
+**Team server**:
+An MCP server a team runs on its own premises and a project names `bunderlog-team` in its
+`.mcp.json`: it keeps the team's Team reports and gives them to whoever keeps the team's Harness.
+It is no part of bunderlog's plugins (PRD team-retro).
+_Avoid_: backend, telemetry server
+
+**Team report**:
+What one machine sends a Team server of one repo's sessions with the user: up to 5 Stalls, each
+with its fix and where the fix lives, and numbers, masked, naming nobody. Written every 7 days by
+a headless session bagheera starts, or by a Retro the person asked for and chose to send.
+_Avoid_: telemetry, which suggests watching people; Retro, which the user asks for
+
 **Stall**:
 A point in a session that cost the user something the Setup could have spared: a failed or
 refused tool call, an interrupt, a correction, a prompt the user types again and again. A red test
