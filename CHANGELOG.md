@@ -2,6 +2,14 @@
 
 The marketplace's Releases, newest first.
 
+## 0.81.7 — 2026-12-05
+
+### bagheera
+
+#### Fixes
+
+- the Session review is told when the conversation's start is left out (555e11f)
+
 ## 0.81.6 — 2026-11-29
 
 ### baloo
