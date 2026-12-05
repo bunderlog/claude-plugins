@@ -182,3 +182,13 @@ own glossary, the `glossary` skill may write a shared term into the repo's own, 
 unnoticed, and the whole shared glossary is in every session's context.
 Settled by Stalls in Retros or Team reports that come from one of these gaps: then a PRD for a
 shared layer the plugins read, such as a git submodule at a fixed path; or by none showing.
+
+## The Assessment's stack Guideline figure counts sessions of a louie that couldn't give it
+2026-12-05 · Assessment
+"Before the first edit of its files" counts every session louie was on in, whatever louie it ran.
+In the 30 days to 2026-12-05 every late or missing one came from a louie without the fix:
+`python` before its Hook existed (2026-11-21, 5 of 9), a Bash read before the Bash signal
+(2026-11-28), a subagent's mark (fixed in 0.81.3), the 10,000-character cut (2026-11-22), and a
+session still running louie 0.71.0 on 2026-12-02. The two sessions on 0.81.3 and later got each one before its first edit, 3 of 3.
+Settled by recording the louie version a session ran and counting a Guideline only from the version
+that gives it as now, or by the old sessions ageing out of the window by 2027-01-04.
