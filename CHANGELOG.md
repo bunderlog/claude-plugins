@@ -2,6 +2,14 @@
 
 The marketplace's Releases, newest first.
 
+## 0.81.8 — 2026-12-05
+
+### bagheera
+
+#### Fixes
+
+- a Check's denial in a headless session doesn't send Claude to ask the user (c2f5408)
+
 ## 0.81.7 — 2026-12-05
 
 ### bagheera
