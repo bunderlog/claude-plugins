@@ -226,6 +226,70 @@ class NoSecretsInContext(unittest.TestCase):
             with self.subTest(call=given):
                 self.assertEqual(no_secrets_in_context(given, self.dir), "")
 
+    # People keep tokens in .claude/settings.local.json's env, as one team's README tells them to;
+    # one with none there is read as any other file, so Claude can still edit its permissions.
+    def test_denies_reading_a_settings_local_json_with_a_secret_in_its_env(self):
+        claude = os.path.join(self.dir, ".claude")
+        os.mkdir(claude)
+        settings = {"permissions": {"allow": ["Bash(ls)"]}, "env": {"JIRA_API_TOKEN": "x"}}
+        for name in ("settings.local.json", "settings.json"):
+            with open(os.path.join(claude, name), "w") as f:
+                json.dump(settings, f)
+        what = "settings.local.json holds secrets" + LEAK_ADVICE
+        for given in [
+            {"tool_name": "Read", "tool_input": {"file_path": ".claude/settings.local.json"}},
+            {"tool_name": "Read", "tool_input": {"file_path": os.path.join(claude, "settings.local.json")}},
+            bash("cat .claude/settings.local.json"),
+            bash("grep TOKEN .claude/settings.local.json"),
+        ]:
+            with self.subTest(call=given):
+                self.assertTrue(no_secrets_in_context(given, self.dir).endswith(what))
+        # The committed settings.json is Claude's to read for its permissions and Hooks.
+        self.assertEqual(no_secrets_in_context(bash("cat .claude/settings.json"), self.dir), "")
+        for env in [{}, {"DEBUG": "1"}, {"JIRA_API_TOKEN": ""}]:
+            with open(os.path.join(claude, "settings.local.json"), "w") as f:
+                json.dump({"permissions": {}, "env": env}, f)
+            with self.subTest(env=env):
+                self.assertEqual(
+                    no_secrets_in_context(bash("cat .claude/settings.local.json"), self.dir), ""
+                )
+
+    # A recursive search shows an Env file's lines among its matches, unless it leaves Env files
+    # out; rg leaves out what git ignores, as an Env file is, unless told not to.
+    def test_denies_a_recursive_search_through_an_env_file(self):
+        os.makedirs(os.path.join(self.dir, "apps", "web"))
+        os.mkdir(os.path.join(self.dir, "src"))
+        with open(os.path.join(self.dir, "apps", "web", "prod.env"), "w") as f:
+            f.write("TOKEN=x\n")
+        hint = " (leave it out with --exclude='*.env*', or search with rg)"
+        for command, what in {
+            "grep -r VITE .": "grep -r reads the env file .env" + hint,
+            "grep -rn VITE": "grep -r reads the env file .env" + hint,
+            "grep -Rin token apps": "grep -r reads the env file apps/web/prod.env" + hint,
+            "grep --recursive x . --exclude='*.md'": "grep -r reads the env file .env" + hint,
+            "grep -r x . --exclude='.env*'": "grep -r reads the env file apps/web/prod.env" + hint,
+            "rg --no-ignore token apps": "rg reads the env file apps/web/prod.env" + hint,
+            "rg -uu VITE": "rg reads the env file .env" + hint,
+            "rg --hidden --no-ignore VITE .": "rg reads the env file .env" + hint,
+        }.items():
+            with self.subTest(command=command):
+                self.assertEqual(no_secrets_in_context(bash(command), self.dir), what + LEAK_ADVICE)
+        for command in [
+            "grep -r x . --exclude='*.env*'",
+            "grep -r x . --exclude=.env --exclude=.env.multi --exclude=prod.env",
+            "grep -rl VITE .",
+            "grep -rc VITE .",
+            "grep -r x --include='*.ts' .",
+            "grep -rn x src",
+            "grep -r x apps --exclude-dir=web",
+            "rg VITE",
+            "rg --hidden VITE",
+            "rg -u VITE src",
+            "rg --no-ignore -g '!*.env*' VITE",
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(no_secrets_in_context(bash(command), self.dir), "")
+
     # Only the user marks an Env file as holding no Secret, whatever tool Claude would mark it with.
     def test_denies_marking_an_env_file(self):
         want = (

@@ -5,11 +5,14 @@
 from __future__ import annotations
 
 import glob
+import json
 import os
 import re
+from fnmatch import fnmatch
 from typing import Callable, Dict, List, Optional, Tuple
 
 from bagheera.checks.secrets import ALLOW_SECRET, is_env_file
+from bagheera.names import LOCAL_SETTINGS
 from bagheera.checks.shell import (
     Program, base, has_flag, parens_end, programs, split, split_git,
 )
@@ -318,13 +321,36 @@ def _secret_path(path: str, p: str, dir: str) -> str:
         return path + " holds a private key"
     if any(p == f or p.endswith("/" + f) for f in _SECRET_FILES):
         return path + " holds secrets"
+    if (p == LOCAL_SETTINGS or p.endswith("/" + LOCAL_SETTINGS)) and _env_holds_secret(
+        p if os.path.isabs(p) else os.path.join(dir, p)
+    ):
+        return path + " holds secrets"
     return ""
+
+
+def _env_holds_secret(path: str) -> bool:
+    """Whether the Claude Code settings file at `path` has a value under a Secret's name in its
+    `env`. Only such a file counts as holding Secrets, so Claude still reads and edits the
+    permissions of one without; one that isn't JSON can't be told, and counts as holding them."""
+    if not os.path.isfile(path):  # a FIFO waits for a writer, as _secret_path says
+        return False
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            env = json.load(f).get("env")
+    except (OSError, ValueError, AttributeError):
+        return True
+    return isinstance(env, dict) and any(
+        _secret_name(k) and isinstance(v, str) and v for k, v in env.items()
+    )
 
 
 def _shows(p: Program, dir: str) -> str:
     """Why the program `p`, run in `dir`, would show a Secret, or "" when it wouldn't: a file one
     of the readers shows, or redirected into any program (`… < .env`), or a Secret it prints
     itself."""
+    why = _searched_env_file(p, dir)
+    if why:
+        return why
     args = p.args
     pattern = -1
     with_option = has_flag(args, "-e", "-f", "--regexp", "--file", "--expression")
@@ -501,6 +527,100 @@ def _no_lines(args: List[str]) -> bool:
                     value = k == len(a) - 2
                     break
     return False
+
+
+# rg's flags that take a value; -g's is a glob, `!` before it to leave files out.
+_RG_VALUED = "efgmABCtTjMEr"
+# Folders a recursive search's walk skips: an Env file is rarely there, and walking them could
+# outlast the Hook's timeout. For the same reason the walk stops after this many folders.
+_NOT_WALKED = (".git", "node_modules")
+_WALK_MAX = 2000
+
+
+def _searched_env_file(p: Program, dir: str) -> str:
+    """Why the program `p`, run in `dir`, would show an Env file's lines among a recursive
+    search's matches, or "": a `grep -r` that prints lines, or an `rg` told to search what git
+    ignores, as an Env file is taken to be, the hidden files too for a `.env`. An Env file its
+    `--exclude`, `--include`, `--exclude-dir` or `-g` leaves out, or marked as holding no Secret,
+    doesn't count."""
+    args = p.args
+    if p.name in _GREPS:
+        if not has_flag(args, "-r", "-R", "--recursive", "--dereference-recursive"):
+            return ""
+        what, valued, hidden = p.name + " -r", _GREP_VALUED, True
+    elif p.name == "rg":
+        # -u searches what git ignores, -uu the hidden files too.
+        us = sum(a.count("u") for a in args if re.fullmatch(r"-[A-Za-z]+", a))
+        if not (us or any(a.startswith("--no-ignore") for a in args)):
+            return ""
+        what, valued, hidden = "rg", _RG_VALUED, us > 1 or "--hidden" in args
+    else:
+        return ""
+    # rg's -L follows links; grep's prints no line.
+    if _no_lines([a for a in args if not (p.name == "rg" and a == "-L")]):
+        return ""
+    globs: Dict[str, List[str]] = {"include": [], "exclude": [], "dir": [], "glob": []}
+    named: List[str] = []
+    into: Optional[List[str]] = None
+    for a in args:
+        if into is not None:
+            into.append(a)
+            into = None
+        elif a.startswith("--"):
+            name, eq, value = a.partition("=")
+            kind = {"--include": "include", "--exclude": "exclude", "--exclude-dir": "dir",
+                    "--glob": "glob", "--iglob": "glob"}.get(name)
+            # A value of another of grep's long flags is skipped, not taken for a folder.
+            target = globs[kind] if kind else ([] if name in _GREP_VALUED_LONG else None)
+            if target is not None:
+                if eq:
+                    target.append(value)
+                else:
+                    into = target
+        elif a.startswith("-") and len(a) > 1:
+            for k, f in enumerate(a[1:]):
+                if f in valued:
+                    target = globs["glob"] if f == "g" else []
+                    if a[k + 2 :]:
+                        target.append(a[k + 2 :])
+                    else:
+                        into = target
+                    break
+        else:
+            named.append(a)
+    for g in globs["glob"]:
+        globs["exclude" if g.startswith("!") else "include"].append(g.lstrip("!"))
+    if not has_flag(args, "-e", "-f", "--regexp", "--file"):
+        named = named[1:]
+
+    def searched(name: str) -> bool:
+        if not hidden and name.startswith("."):
+            return False
+        if globs["include"] and not any(fnmatch(name, g) for g in globs["include"]):
+            return False
+        return not any(fnmatch(name, g) for g in globs["exclude"])
+
+    for root in named or ["."]:
+        top = os.path.join(dir, os.path.expanduser(root))
+        walked = 0
+        for here, folders, files in os.walk(top):
+            folders[:] = sorted(
+                d for d in folders
+                if d not in _NOT_WALKED and (hidden or not d.startswith("."))
+                and not any(fnmatch(d, g) for g in globs["dir"])
+            )
+            for name in sorted(files):
+                path = os.path.join(here, name)
+                shown = os.path.relpath(path, dir)
+                if is_env_file(name) and searched(name) and _secret_path(shown, path, dir):
+                    return (
+                        f"{what} reads the env file {shown} (leave it out with "
+                        "--exclude='*.env*', or search with rg)"
+                    )
+            walked += 1
+            if walked >= _WALK_MAX:
+                break
+    return ""
 
 
 def _hides_values(p: Program, at: int, dir: str) -> bool:
