@@ -62,8 +62,9 @@ whether it has `.hathi.yml`. Do this every time: the user can't see those projec
 
 ## Report
 
-Then run `python3 -E -s '${CLAUDE_PLUGIN_ROOT}/scripts/run.py' doctor`, and tell the user in a few
-lines: what changed and what was removed, what it ran (each plugin installed or updated loads from
+Then run
+`CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 -E -s '${CLAUDE_PLUGIN_ROOT}/scripts/run.py' doctor`,
+and tell the user in a few lines: what changed and what was removed, what it ran (each plugin installed or updated loads from
 the next session, not this one), each command that failed with its error, any item doctor still
 names missing, and that committing the diff is theirs.
 
