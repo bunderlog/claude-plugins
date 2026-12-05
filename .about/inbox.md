@@ -206,3 +206,12 @@ so it looks for louie's folder itself; but louie's `SubagentStart` Hook (`cli.py
 the Agent tool's subagents and say nothing of a Workflow's `agent()`. Settled by a Workflow run
 whose verifier logs whether the Hook's context reached it: if it does, the sentence goes; if not,
 it stays and the Hook's docstring says it doesn't reach a Workflow.
+
+## The Team server's tools and the Team report's fields
+
+2026-12-05 · adr
+
+PRD team-retro and ADR team-server settle that a Team server offers a tool that takes a Team report
+and one that returns the reports the asker may read, and that a Team report is one text; not the
+tools' names, their inputs, or the fields a Team report holds, which the server needs to group
+Stalls. Settled by the Team server's PRD, written into ADR team-server.

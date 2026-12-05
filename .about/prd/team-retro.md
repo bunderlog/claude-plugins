@@ -38,9 +38,10 @@ the Team reports sent after the change.
   MCP server, and not disabled. A repo without an origin sends nothing, as its Team reports could
   not be joined across machines.
 - **Told first**: the first session with the user in a repo where sending is on is told once, at
-  session start, what a Team report holds, where it goes, every 7 days, and how to refuse; the
-  repo is then marked told on that machine. No Team report is sent on its own from a repo not yet
-  marked told at the start of the session that ends.
+  session start, what a Team report holds, the server's URL it goes to, every 7 days, and how to
+  refuse; the repo is then marked told of that URL on that machine. No Team report is sent on its
+  own from a repo not marked told, at the start of the session that ends, of the URL `.mcp.json`
+  names then: a changed URL is told again (ADR team-server).
 - **Sending on its own**: when a session with the user ends in a repo where sending is on and that
   was marked told before it began, bagheera's detached process, the one that starts the Session
   review, checks when this machine last sent a Team report of the repo, on its own or by hand; at
@@ -74,8 +75,9 @@ the Team reports sent after the change.
   out the rest: the change for each other repo, or an issue for bunderlog or Claude Code.
 - **A run's end**: the detached process waits for the headless session and logs it in a log of
   its own beside the Session review's `runs.log`, with the same fields: `started`, `ok` or
-  `failed`, its cost and why it failed. A failed one is tried again at the next session's end, its
-  window still starting at the last Team report sent. It may spend $3 (`--max-budget-usd`), as a
+  `failed`, its cost and why it failed. One that finds no tool of `bunderlog-team` stops at once. A
+  failed one is tried again at a session's end a day or more later, its window still starting at
+  the last Team report sent. It may spend $3 (`--max-budget-usd`), as a
   Session review may.
 - `doctor` shows, in a repo with `bunderlog-team` in its `.mcp.json`, whether sending is on, off
   because refused, or waiting for approval; the last Team report sent, with its copy's path; and
@@ -130,8 +132,11 @@ the Team reports sent after the change.
   worktree of the repo, and one 40 days old, holds only the sessions with the user whose repo has
   the repo's origin, the worktree's included, from the last 30 days and since the last Team report.
 - A headless session that fails, by its budget or by the server's tool refusing the Team report,
-  is logged `failed` with its cost and why; the next session's end starts another, whose window
-  starts at the same last Team report.
+  is logged `failed` with its cost and why; a session ending an hour later starts none, one ending
+  a day later starts another, whose window starts at the same last Team report.
+- With `bunderlog-team`'s URL in `.mcp.json` changed after the repo was marked told, the next
+  session with the user is told again, naming the new URL, and none starts at its end.
+- Where bagheera's Hook on the Team server's tools fails, the call sending a Team report is denied.
 - `doctor` in a repo with `bunderlog-team` in its `.mcp.json` shows sending on, with the date and
   copy of the last Team report sent; with it in `disabledMcpjsonServers`, off; not yet approved,
   waiting for approval; and the last run's failure with its reason. Without the server in
@@ -150,5 +155,5 @@ the Team reports sent after the change.
 
 ## Open questions
 
-- The two tools' names and the Team report's fields: settled with the Team server's PRD, in an ADR
-  here, which also says how every Team report is masked before it leaves whatever session sends it.
+- The two tools' names and the Team report's fields: settled with the Team server's PRD, into ADR
+  team-server.
