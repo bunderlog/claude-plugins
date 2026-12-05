@@ -55,6 +55,8 @@ if [ $# -gt 0 ]; then
       if (n["adr"] + n["prd"] + n["tickets"] + n["issues"] > 0) {
         say = "Before a task'"'"'s first edit, read the ADR, PRD or Ticket above that it touches, and say where the code already breaks it"
       }
+      # Claude edits ADRs without the adr skill too, and left the Date as it was (PRD index).
+      if (n["adr"] > 0) say = say "; give an ADR it changes today'"'"'s Date"
       if (nterms > 0) {
         say = say (say == "" ? "Write" : "; write") " the glossary'"'"'s terms as it uses them"
       }

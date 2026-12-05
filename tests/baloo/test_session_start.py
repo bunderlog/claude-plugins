@@ -80,7 +80,7 @@ class SessionStart(unittest.TestCase):
         write(os.path.join(self.dir, ".about/proposals/r.md"), "# Session review r\n")
         index = ("ADRs, each .about/adr/<name>.md:\n- new: New\n"
                  "Before a task's first edit, read the ADR, PRD or Ticket above that it touches, "
-                 "and say where the code already breaks it\n")
+                 "and say where the code already breaks it; give an ADR it changes today's Date\n")
         self.assertEqual(
             self.start(),
             "baloo:\n" + index + ".about/ has changes git hasn't committed: .about/adr/new.md, "
@@ -140,7 +140,7 @@ class SessionStart(unittest.TestCase):
             "Tickets, each .about/tickets/<name>.md:\n- fix: Fix the thing\n"
             "Terms in .about/glossary.md: One\n"
             "Before a task's first edit, read the ADR, PRD or Ticket above that it touches, "
-            "and say where the code already breaks it; "
+            "and say where the code already breaks it; give an ADR it changes today's Date; "
             "write the glossary's terms as it uses them\n",
         )
 
