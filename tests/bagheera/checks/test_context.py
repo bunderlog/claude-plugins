@@ -56,6 +56,11 @@ class NoSecretsInContext(unittest.TestCase):
                 ".env is an env file"
             ),
             "python3 - <<'EOF'\nprint(open('.env').read())\nEOF": ".env is an env file",
+            "python3 -c \"print(open('.env', 'r').read())\"": ".env is an env file",
+            "python3 -c \"print(open('.env', 'a+').read())\"": ".env is an env file",
+            "python3 - <<'EOF'\nopen('.env', 'w').close()\nprint(open('.env').read())\nEOF": (
+                ".env is an env file"
+            ),
             "cd x && timeout 5 python3 -I - <<-EOF | tail\n\tprint(open('.env').read())\n\tEOF": (
                 ".env is an env file"
             ),
@@ -178,6 +183,10 @@ class NoSecretsInContext(unittest.TestCase):
             "python3 - <<'EOF'\nprint(open('README.md').read())\nEOF",
             "python3 - <<'EOF'\nprint(re.sub('[t-\\\\]', '', s))\nEOF",
             "cat > a.py <<'EOF'\nprint(open('.env').read())\nEOF",
+            # Code that writes an Env file, as a test's setup does, shows nothing of it.
+            "python3 - <<'EOF'\nwith open('.env', 'w') as f:\n    f.write('PORT=1')\nEOF",
+            "python3 -c \"open(os.path.join(d, 'prod.env'), 'a').write('X=1')\"",
+            "python3 -c \"open('.env', mode='xb').close()\"",
             "python3 - <<'EOF'\nfor f in names:\n    if f.endswith('.env'): continue\nEOF",
             "cp .env .env.bak",
             "rm .env",
@@ -325,9 +334,9 @@ class NoSecretsInContext(unittest.TestCase):
     def test_reads_a_long_script_in_time(self):
         lines = "".join(f'x{i} = d.get("key_{i}", "default")\n' for i in range(5000))
         command = "python3 - <<'EOF'\n" + lines + "print(open('.env').read())\nEOF"
-        started = time.monotonic()
+        started = time.monotonic()  # timed: the Hook's own timeout is what this checks
         why = no_secrets_in_context(bash(command), self.dir)
-        self.assertLess(time.monotonic() - started, 1.0)
+        self.assertLess(time.monotonic() - started, 1.0)  # timed: a tenth of it
         self.assertTrue(why.startswith(".env is an env file"))
 
     # An Env file that can't be read, such as a folder of that name, counts as unmarked.

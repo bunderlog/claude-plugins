@@ -59,6 +59,9 @@ _INLINE_CODE = {
 _QUOTED = re.compile(r"([\"'`])([^\"'`]+)\1")
 # What code puts before a name it compares, not opens: `f.endswith(".env")`, `name == ".env"`.
 _COMPARED = re.compile(r"(?:\.(?:ends|starts)_?[Ww]ith\(|[=!]==?)\s*\Z")
+# What code puts after a name it opens only to write, `open(".env", "w")` or `"a"`, which shows
+# nothing of the file; `a+` and `r+` read it too.
+_WRITTEN = re.compile(r"\s*\)?\s*,\s*(?:mode\s*=\s*)?([\"'])(?:[wx][bt+]*|a[bt]*)\1")
 # The characters that make a path a pattern the shell expands.
 _GLOB = re.compile(r"[*?\[]")
 
@@ -485,7 +488,11 @@ def _inline_code(p: Program, dir: str) -> str:
         for m in _QUOTED.finditer(code):
             # Only the few characters before the name: searching all the code before it, for each
             # name, took a long script past the Hook's timeout.
-            if re.search(r"\s", m[2]) or _COMPARED.search(code, max(0, m.start() - 64), m.start()):
+            if (
+                re.search(r"\s", m[2])
+                or _COMPARED.search(code, max(0, m.start() - 64), m.start())
+                or _WRITTEN.match(code, m.end())
+            ):
                 continue
             why = _secret_file(m[2], dir)
             if why:
