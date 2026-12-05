@@ -136,69 +136,20 @@ no `jira` client, and, if it fails, by the skill that starts the Workflow readin
 main session, which has the connectors, and handing its text to the Workflow; where Tickets are
 kept stays as ADR tickets has it.
 
-## A Gotchas section in each skill
-
-2026-11-30 · claude.dev blog "Lessons from building Claude Code: how we use skills"
-
-The post calls a skill's Gotchas section, real failures added as they happen, its highest-signal
-content; none of the 13 SKILL.md here has one. Retro could propose a gotcha for the skill that
-failed, beside its changes to CLAUDE.md and settings. Settled by deciding whether skills get the
-section and whether retro feeds it, or by dropping it.
-
 ## Hooks that a skill turns on only while it runs
 
-2026-11-30 · claude.dev blog "Lessons from building Claude Code: how we use skills"
+2026-11-30 · claude.dev blog "Lessons from building Claude Code: how we use skills" · kept 2026-12-05
 
 A skill's frontmatter can register hooks that last only for the session that invokes it (the
 post's `/careful` blocks `rm -rf`, force-push and `DROP TABLE`; `/freeze` blocks Edit and Write
 outside one folder). No skill here does this; bagheera's Checks are always on. A candidate is a
 freeze on the Ticket's worktree while louie's implementer builds, so it can't edit the person's
-checkout. Settled by deciding which Check, if any, becomes skill-scoped.
-
-## A skill that verifies the running product
-
-2026-11-30 · claude.dev blog "Lessons from building Claude Code: how we use skills"
-
-The post names product verification skills (Playwright or tmux driving the app, asserting state at
-each step) as the ones with the most measurable effect on output. `louie:verify` checks a change
-against what the project agreed, not the running app. A candidate is such a skill in the go-vue
-template `louie:new` writes. Settled by deciding whether louie ships one, and where.
-
-## Memory between runs of assess and retro
-
-2026-11-30 · claude.dev blog "Lessons from building Claude Code: how we use skills"
-
-A skill can keep a log in `${CLAUDE_PLUGIN_DATA}` so its next run reports only what changed (the
-post's standup-post). Assess and retro could say what changed since their last run. Not checked
-whether their scripts already keep such a log. Settled by checking that, then deciding.
-
-## no-secrets-in-context misses `.claude/settings.local.json` and Atlassian tokens
-
-2026-11-30 · user, in a session in /home/cgs/tpm
-
-A Bash `grep … .claude/settings.local.json | sed …` passed the Check with no message; only
-Claude's own sed kept the token out, and the email came through. TPM's README tells everyone to put
-`JIRA_API_TOKEN`, `BITBUCKET_TOKEN` and the like in that file's `env` block, yet `_secret_file`
-in `checks/context.py` knows only Env files, key files and `_SECRET_FILES`. Separately,
-`_SECRET_KINDS` in `checks/secrets.py` has no Atlassian API token (`ATATT3…`, and Bitbucket's
-`ATCTT3…`), so `mask_secrets` would leave one in a Transcript. Settled by deciding how far the
-Check covers Claude's settings files (`settings.local.json` surely; `settings.json`, which Claude
-reads for permissions and hooks, perhaps only reads that keep the `env` values out), and by adding
-the Atlassian kinds once their published format is checked.
-
-## no-secrets-in-context passes a read that doesn't name the Env file
-
-2026-12-01 · Claude, testing the Check for the team deck
-
-On 0.81.6, with `.env` in the folder, `grep -r VITE .` and `cp .env /tmp/x && cat /tmp/x` both
-pass, while `cat .env*`, `python3 -c "open('.env')"` and `env` are refused. Claude Code's own
-deny rules don't cover a recursive grep either. Settled by deciding whether the Check refuses a
-recursive read of a folder holding an Env file (or asks for `--exclude`), and a copy of one
-followed by a read of the copy, or keeps both as known limits.
+checkout. Settled by deciding which Check, if any, becomes skill-scoped, once a run shows the
+implementer editing the person's checkout.
 
 ## The verifier may not know a Workflow gives it the Guidelines index
 
-2026-12-05 · harness audit (`/claude-api harness-audit`)
+2026-12-05 · harness audit (`/claude-api harness-audit`) · kept 2026-12-05
 
 `plugins/louie/agents/verifier.md:35` says a Workflow run gives the verifier no Guidelines list,
 so it looks for louie's folder itself; but louie's `SubagentStart` Hook (`cli.py`
@@ -209,7 +160,7 @@ it stays and the Hook's docstring says it doesn't reach a Workflow.
 
 ## The Team server's tools and the Team report's fields
 
-2026-12-05 · adr
+2026-12-05 · adr · kept 2026-12-05
 
 PRD team-retro and ADR team-server settle that a Team server offers a tool that takes a Team report
 and one that returns the reports the asker may read, and that a Team report is one text; not the
@@ -218,7 +169,7 @@ Stalls. Settled by the Team server's PRD, written into ADR team-server.
 
 ## Knowledge shared by teams on separate repos
 
-2026-12-05 · user
+2026-12-05 · user · kept 2026-12-05
 
 Front, back and QA work in separate repos with a glossary in common and one of their own each; ADR
 about-folder gives each repo its own `.about/`, and only a monorepo one glossary. The first step
@@ -231,3 +182,15 @@ own glossary, the `glossary` skill may write a shared term into the repo's own, 
 unnoticed, and the whole shared glossary is in every session's context.
 Settled by Stalls in Retros or Team reports that come from one of these gaps: then a PRD for a
 shared layer the plugins read, such as a git submodule at a fixed path; or by none showing.
+
+## test_always_slow fails under the full run
+
+2026-12-05 · `mise run check`
+
+`tests/bagheera/test_statusline.py` `Work.test_always_slow` failed once in a full run (`branch=''`
+where `main` was expected) and passed alone six times, with and without the change being tested.
+`statusline.work()` waits at most `WAIT`, 0.15 s, for its five gits together, and the test's fake
+git runs the real one for `branch` through a `sh`: under a full run, that start alone can pass
+0.15 s, so `branch` is killed and comes back empty. A test that depends on how fast the machine is
+breaks the rule that a test waits for a state, not a time. Settled by passing a long `wait` where
+the test checks the result rather than the speed, with a `status` that blocks until killed.

@@ -1,6 +1,6 @@
 # Each Check a Hook runs is always on
 
-Date: 2026-11-28
+Date: 2026-12-05
 
 The Checks a Hook runs, `no-git-hook-bypass`, `no-secrets-in-context` and `no-hidden-characters`,
 are bagheera's (ADR plugin), and always on, outside a repo too: they guard against accidents where
@@ -40,12 +40,28 @@ the subcommand.
 denies a character a person can't see that real text doesn't need (PRD hidden-characters); its
 denial names the escape to write instead, so a character that is meant has a way through.
 
+`no-secrets-in-context` counts `.claude/settings.local.json` as a file of Secrets where its `env`
+holds a value under a Secret's name, as people keep tokens there (one team's README tells them to);
+one without is read as any other file, so Claude still edits its permissions, and one that isn't
+JSON counts as holding them. `.claude/settings.json`, which a team commits and Claude reads for its
+permissions and Hooks, never counts. A recursive search that would show an Env file's lines among
+its matches is denied: `grep -r` or `-R` printing lines, unless its `--exclude`, `--include` or
+`--exclude-dir` leaves the Env files out; and `rg` with `-u` or `--no-ignore`, since `rg` skips
+what git ignores, as an Env file is taken to be, a hidden one only with `-uu` or `--hidden` too.
+The denial names `--exclude='*.env*'` and `rg`. The search's folders are walked without `.git` and
+`node_modules`, and no further than 2,000 folders, so the Hook keeps within its timeout: an Env
+file past them, or one git doesn't ignore that `rg --hidden` shows, goes through.
+
 Claude Code's `Read` deny rules, in a set-up project's settings (PRD project-setup) and in each
 person's own (PRD deny), are a second layer under `no-secrets-in-context`, not its replacement:
 they cover what the Check can't see, such as a Glob's results, an `@`-mentioned file and a
 symlink, and hold where the plugin fails.
 
 ## Considered options
+
+- A recursive search through an Env file let through as a known limit, as a copy shown after is
+  (until 2026-12-05) — no extra step for a common `grep -r`, but the Env file's lines show among
+  its matches.
 
 - Dropping the parts of `no-secrets-in-context` that deny rules cover, Read and Grep of Secrets'
   files and `cat`, `head`, `tail`, `sed` and `tee` of them (2026-11-11) — less code of the
