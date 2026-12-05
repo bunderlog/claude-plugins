@@ -360,13 +360,25 @@ class Setup(unittest.TestCase):
         self.setup("--hathi")
         self.assertEqual(testkit.git(self.dir, "config", "core.hooksPath").strip(), absolute)
 
-    # CLAUDE.md keeps its text, and gets one line importing .hathi.yml.
+    # CLAUDE.md keeps its text, and gets one line importing .hathi.yml and one with the rules of
+    # hathi's format that .hathi.yml doesn't show.
     def test_claude_md(self):
         write(self.path("CLAUDE.md"), "# CLAUDE.md\n\nRun make test.\n")
         self.setup("--hathi")
         text = read(self.path("CLAUDE.md"))
         self.assertTrue(text.startswith("# CLAUDE.md\n\nRun make test.\n"))
         self.assertEqual(text.count("@.hathi.yml"), 1)
+        self.assertEqual(text.count("starts in lowercase"), 1)
+
+    # A project set up before the rules' line, which imports .hathi.yml in words of its own, gets
+    # the rules' line and no second import.
+    def test_claude_md_set_up_before(self):
+        write(self.path("CLAUDE.md"), "# CLAUDE.md\n\nThe format is .hathi.yml's: @.hathi.yml\n")
+        self.setup("--hathi")
+        text = read(self.path("CLAUDE.md"))
+        self.assertTrue(text.startswith("# CLAUDE.md\n\nThe format is .hathi.yml's: @.hathi.yml\n"))
+        self.assertEqual(text.count("@.hathi.yml"), 1)
+        self.assertEqual(text.count("starts in lowercase"), 1)
 
     # A second run changes no file, makes no commit, and git's config differs only in the
     # core.hooksPath that turns the Git hooks on.

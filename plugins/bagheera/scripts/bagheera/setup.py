@@ -241,6 +241,8 @@ def _items(root: str) -> List[_Item]:
         out.append(_Item(f"the line importing {fmt} in CLAUDE.md",
                         _imports(_read(os.path.join(root, "CLAUDE.md")), fmt)))
     if has_hathi:
+        out.append(_Item("the line of hathi's commit rules in CLAUDE.md",
+                        RULES.strip() in _read(os.path.join(root, "CLAUDE.md"))))
         out.append(_Item(".hathi.yml listing conventional-commits' types",
                         _types_listed(_read(os.path.join(root, HATHI)))))
     hooks_ok = False
@@ -327,7 +329,8 @@ def run(root: str, add_hathi: Optional[bool]) -> Result:
         put(names.PROJECT_SETTINGS, wanted)
     fmt = HATHI if hathi else _format_file(root, False)
     if fmt:
-        put("CLAUDE.md", _import(now("CLAUDE.md"), fmt))
+        text = _import(now("CLAUDE.md"), fmt)
+        put("CLAUDE.md", _with_rules(text) if fmt == HATHI else text)
     if hathi:
         if not has_hathi:
             put(HATHI, _hathi_config())
@@ -549,6 +552,21 @@ def _import(text: str, fmt: str) -> str:
     if not text:
         return "# CLAUDE.md\n\n" + line
     return text + ("" if text.endswith("\n") else "\n") + "\n" + line
+
+
+# The rules of hathi's format that .hathi.yml doesn't show, as Claude reads only what CLAUDE.md
+# imports: in the 30 days to 2026-12-05, 28 of conventional-commits' 35 failures on Claude's
+# commits broke one of them (PRD project-setup).
+RULES = ("A commit message's description starts in lowercase and ends without a period, a blank "
+         "line comes before its body, and every line, the body's too, keeps within `.hathi.yml`'s "
+         "`max-length`, 100 where it sets none.\n")
+
+
+def _with_rules(text: str) -> str:
+    """CLAUDE.md's `text` with the line of hathi's rules, unless it has one."""
+    if RULES.strip() in text:
+        return text
+    return text + ("" if text.endswith("\n") else "\n") + RULES
 
 
 def _types_listed(text: str) -> bool:
