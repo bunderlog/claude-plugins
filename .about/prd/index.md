@@ -40,8 +40,10 @@ edits to a file an ADR or PRD names, the share where it was read earlier in the 
   - the terms of `.about/glossary.md`, each line outside a fenced code block that starts with
     `**<name>**:`, by its name alone, on one line;
   - one line telling Claude to read the ADR, PRD or Ticket a task touches before its first edit,
-    and to say where the code already breaks it, where any is listed, and to use the glossary's
-    words, where it has terms. With the titles alone Claude read only the ADRs that fit and less
+    and to say where the code already breaks it, where any is listed; to give an ADR it changes
+    today's Date, where any ADR is listed, as Claude edits ADRs without the `adr` skill too and
+    left the Date 15 times in the 30 days to 2026-12-05, each refused by `hathi`'s
+    `no-stale-adr-date`; and to use the glossary's words, where it has terms. With the titles alone Claude read only the ADRs that fit and less
     code, and missed code that breaks one (eval case `adr/code-contradicts-adr`, 2026-11-12: 0 of
     3 on Sonnet, 3 of 3 without the plugin; with this clause 2 of 3, and 3 of 3 on Opus).
 - In a repo where louie is on, louie's `PostToolUse` Hook, each time Claude reads, edits or
@@ -94,6 +96,10 @@ edits to a file an ADR or PRD names, the share where it was read earlier in the 
 - An ADR whose file has no `# ` heading outside a fenced code block is named by its file name
   alone; a `**Term**:` line inside a fenced code block of the glossary isn't a term; a file in a
   subfolder of `.about/adr/` isn't listed.
+- A repo with an ADR gets, in the line telling Claude to read it, "give an ADR it changes
+  today's Date"; one with Tickets alone doesn't.
+  → test: tests/baloo/test_session_start.py "SessionStart.test_uncommitted_about"
+  → test: tests/baloo/test_session_start.py "SessionStart.test_index_tickets_in_the_old_folder"
 - A repo with only `.about/glossary.md` gets its terms and the line about the glossary's words,
   and no ADR, PRD or Ticket line; a repo with `.about/` empty, or none, gets no index.
 - In a repo with 300 ADRs of 80-character titles, the index ends by 8,000 characters with a line
