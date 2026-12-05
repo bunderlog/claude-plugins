@@ -56,14 +56,6 @@ def read(folder, name):
         return ""
 
 
-def slow(f):
-    """`f`, which first lets the other threads run, so that two sessions read the log together."""
-    def run(*args):
-        time.sleep(0.05)
-        return f(*args)
-    return run
-
-
 def entrypoint(test, value):
     """Sets CLAUDE_CODE_ENTRYPOINT to `value` until the test `test` ends."""
     patcher = mock.patch.dict(os.environ, {"CLAUDE_CODE_ENTRYPOINT": value})
@@ -240,17 +232,40 @@ class Runs(unittest.TestCase):
         self.assertIn("failed, so nothing of its session is proposed: Not logged in", show(self.root, self.data, "s2"))
         self.assertEqual(review.week(self.root, self.data)[0], 1)
 
-    # Two sessions looking at once log a review's end once, and only one is told.
+    # Two sessions looking at once log a review's end once, and only one is told: the second
+    # looks while the first has read the log and not yet added to it.
     def test_a_review_ends_once_in_two_sessions_at_once(self):
         self.start('{"is_error":true,"result":"Not logged in"}', turn("a" * 3000))
+        inside, second, go = threading.Event(), threading.Event(), threading.Event()
+        outcome, flock = review._outcome, review.fcntl.flock
+
+        def held(*args):
+            # The first session waits here until the second has come as far as it can: to the
+            # lock, or, were there none, past reading the log to here.
+            if inside.is_set():
+                second.set()
+            else:
+                inside.set()
+                go.wait(5)
+            return outcome(*args)
+
+        def locking(fd, operation):
+            if inside.is_set():
+                second.set()
+            return flock(fd, operation)
+
         ended = []
         threads = [
             threading.Thread(target=lambda: ended.append(review._ended(self.root, self.data)))
-            for _ in range(8)
+            for _ in range(2)
         ]
-        with mock.patch.object(review, "_outcome", slow(review._outcome)):
-            for t in threads:
-                t.start()
+        with mock.patch.object(review, "_outcome", held), \
+                mock.patch.object(review.fcntl, "flock", locking):
+            threads[0].start()
+            self.assertTrue(inside.wait(5))
+            threads[1].start()
+            self.assertTrue(second.wait(5))
+            go.set()
             for t in threads:
                 t.join()
         self.assertEqual(sum(len(e) for e in ended), 1)
