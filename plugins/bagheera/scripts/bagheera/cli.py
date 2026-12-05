@@ -249,9 +249,11 @@ def pre_tool_use(text: str, stdout: TextIO) -> int:
     tool = call.get("tool_name") or ""
     given = call.get("tool_input")
     command = (given.get("command") if isinstance(given, dict) else "") or ""
+    # Sent to ask the user where nobody can answer, Claude would wait for no one.
+    run_it_yourself = "." if review.headless() else _RUN_IT_YOURSELF
     runs = [
         ("no-git-hook-bypass", lambda: checks.no_git_hook_bypass(command, cwd)
-         if tool == "Bash" else "", _RUN_IT_YOURSELF),
+         if tool == "Bash" else "", run_it_yourself),
         ("no-secrets-in-context", lambda: checks.no_secrets_in_context(call, cwd), ""),
         ("no-hidden-characters", lambda: checks.no_hidden_characters(call), ""),
     ]

@@ -226,6 +226,16 @@ class PreToolUse(unittest.TestCase):
             with self.subTest(stdin=stdin):
                 self.assertEqual(pre_tool_use(self, stdin), want)
 
+    # A headless session, such as `claude -p` run by a project's own Git hook, has nobody to run a
+    # command denied: the reason doesn't send Claude to ask the user.
+    def test_a_denial_in_a_headless_session_asks_nobody(self):
+        in_repo(self)
+        with mock.patch.dict(os.environ, {"CLAUDE_CODE_ENTRYPOINT": "sdk-cli"}):
+            got = pre_tool_use(self, bash("git commit --no-verify"))
+        self.assertEqual(got, (
+            "deny", "bagheera:no-git-hook-bypass: git commit --no-verify bypasses the Git hooks."
+        ))
+
     # A Check that raises leaves the Checks after it run: a bug in one never lets a Secret through
     # another would stop (ADR checks).
     def test_a_check_that_raises_leaves_the_others(self):
