@@ -3,6 +3,7 @@ import json
 import os
 import sys
 import unittest
+from unittest import mock
 
 from tests import testkit
 
@@ -370,6 +371,50 @@ class CIGreen(unittest.TestCase):
         self.commit("app.py", "fix: the app again")
         head = testkit.git(self.root, "rev-parse", "HEAD").strip()
         self.green({"CI": {head: ("completed", "success")}, "Template": {tpl: ("completed", "success")}})
+
+    # A workflow that runs hathi checks only the commits its push brings, so its newest run says
+    # nothing of an earlier push's: the commits are checked by commits_pass instead.
+    def test_a_workflow_running_hathi_needs_no_run(self):
+        write(self.root, ".github/workflows/hathi.yml",
+              "name: hathi\n\non:\n  push:\n    branches: [main]\n\njobs:\n  hathi:\n"
+              "    steps:\n      - run: hathi check ci\n")
+        head = self.commit("app.py", "fix: the app again")
+        self.green({"CI": {head: ("completed", "success")}})
+
+
+class CommitsPass(unittest.TestCase):
+    """hathi's Checks on every commit since the last Release, whatever pushes brought them."""
+
+    def hathi(self, code, out):
+        """A `hathi` on the PATH that writes its arguments to `args`, prints `out` and exits
+        `code`."""
+        bin = testkit.tempdir(self)
+        self.args = os.path.join(bin, "args")
+        with open(os.path.join(bin, "hathi"), "w", encoding="utf-8") as f:
+            f.write(f"#!/bin/sh\necho \"$@\" > {self.args}\nprintf '{out}'\nexit {code}\n")
+        os.chmod(os.path.join(bin, "hathi"), 0o755)
+        patcher = mock.patch.dict(os.environ, {"PATH": bin + os.pathsep + os.environ["PATH"]})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_checks_the_commits_since_the_last_release(self):
+        root = released(self)
+        commit(root, "plugins/baloo/x", "x", "fix: x")
+        self.hathi(0, "")
+        release.commits_pass(root)
+        with open(self.args, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "check --range v0.3.1..HEAD --format text\n")
+
+    def test_a_commit_hathi_fails_is_refused(self):
+        root = released(self)
+        commit(root, "plugins/baloo/x", "x", "docs: ADR x")
+        self.hathi(1, "starts with an uppercase letter\\n")
+        with self.assertRaises(release.Error) as caught:
+            release.commits_pass(root)
+        self.assertEqual(
+            str(caught.exception),
+            "hathi fails commits since v0.3.1: fix them first\nstarts with an uppercase letter",
+        )
 
 
 if __name__ == "__main__":

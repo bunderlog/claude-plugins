@@ -340,8 +340,10 @@ def _workflows(root: str) -> Dict[str, Optional[List[str]]]:
         if not name or not re.search(r"^  push:", text, re.M):
             continue
         push = text.split("\n  push:", 1)[1]
-        # One run on a tag alone, as the Release workflow does, checks no commit of main.
-        if not re.match(r"\n    branches: \[main\]", push):
+        # One run on a tag alone, as the Release workflow does, checks no commit of main. One that
+        # runs hathi checks only the commits its push brings, so its newest run tells nothing of
+        # an earlier push's: commits_pass checks them all instead.
+        if not re.match(r"\n    branches: \[main\]", push) or "hathi check ci" in text:
             continue
         block = re.match(r"(?:\n    (?!paths:)[^\n]*)*\n    paths:\n((?:      [^\n]*\n)*)", push)
         found[name.group(1).strip()] = (
@@ -394,6 +396,25 @@ def ci_green(root: str, runs: Runs) -> None:
                 raise Error(f"{name} has no run on {sha[:7]}, which it checks: push main and wait for it")
 
 
+def commits_pass(root: str) -> None:
+    """An Error unless hathi's Checks pass on every commit of the repo at `root` since the last `v*`
+    tag, whatever pushes brought them (ADR releases); with no tag, there is no range to check."""
+    try:
+        tag = _git(root, "describe", "--tags", "--abbrev=0", "--match", "v*")
+    except Error:
+        return
+    try:
+        p = subprocess.run(
+            ["hathi", "check", "--range", tag + "..HEAD", "--format", "text"],
+            cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+            encoding="utf-8",
+        )
+    except OSError as e:
+        raise Error(f"hathi, to check the commits since {tag}: {e}: run it through mise") from e
+    if p.returncode != 0:
+        raise Error(f"hathi fails commits since {tag}: fix them first\n{p.stdout.strip()}")
+
+
 def _runs(root: str) -> Runs:
     """The workflows' runs on pushes to `main`, from GitHub through `gh`."""
     p = subprocess.run(
@@ -425,6 +446,7 @@ def main(args: List[str]) -> int:
         if _git(root, "rev-parse", "HEAD") != _git(root, "rev-parse", "origin/main"):
             raise Error("main here and on origin differ: push or pull it first, then wait for CI")
         ci_green(root, _runs(root))
+        commits_pass(root)
         new = release(root, date.today().isoformat())
     except (Error, OSError) as e:
         print(f"release: {e}", file=sys.stderr)
