@@ -47,6 +47,9 @@ class StatusLine(unittest.TestCase):
     # another type left out, and nothing for what isn't JSON.
     def test_status_line(self):
         commands.env(self)
+        # A Claude Code folder of its own, so a newer version in this machine's clone of the
+        # marketplace adds no ⤓ mark to the line.
+        os.environ["CLAUDE_CONFIG_DIR"] = testkit.tempdir(self)
         # 44 columns leave 40 for the line, which centers the 5 of the context after 17 spaces.
         os.environ["COLUMNS"] = "44"
         for stdin, want in [
