@@ -2,6 +2,14 @@
 
 The marketplace's Releases, newest first.
 
+## 0.83.1 — 2026-12-06
+
+### bagheera
+
+#### Fixes
+
+- bagheera: a proposal applied and later removed on purpose is no longer a mismatch (00ce442)
+
 ## 0.83.0 — 2026-12-06
 
 ### bagheera
