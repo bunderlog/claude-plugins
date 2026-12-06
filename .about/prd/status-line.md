@@ -33,17 +33,17 @@ do that they would otherwise have done later or not at all.
   - `↑N`: the commits on what is checked out that aren't on its upstream; without an upstream, or
     with one that is gone, or on a detached HEAD, those not on `origin/HEAD`; with neither, none.
     It counts against what the clone last fetched: nothing is fetched.
-- `⇡` and the version installed, without its patch (`⇡ 0.54`), yellow, after PRD visibility's `⧗`
-  and `⚑` and before the model, while the session runs an
-  older bagheera than Claude Code records as installed for its project, as `doctor` compares them
-  (ADR doctor). The session's version is the one its session start ran, even once a later
-  session's start points the Status line's link at a newer copy (ADR binary). The Release gives
-  every plugin one version, so bagheera's stands for all three.
-- `⤓` and the version released, without its patch (`⤓ 0.72`), yellow, after `⇡`, while Claude
-  Code's clone of the marketplace holds a newer bagheera than it records as installed for the
-  project, which an update, `/bagheera:setup`'s among them, installs. The clone is as fresh as
-  Claude Code last refreshed it; the line reads its files and asks GitHub for nothing. Where the
-  clone or a file on the way isn't there or has another shape, `⤓` doesn't show.
+- `⇡` and the version installed, its patch only where not 0 (`⇡ 0.54`, `⇡ 0.54.2`), yellow, after
+  PRD visibility's `⧗` and `⚑` and before the model, while the session runs an older bagheera than
+  Claude Code records as installed for its project, as `doctor` compares them (ADR doctor). The
+  session's version is the one its session start ran, even once a later session's start points the
+  Status line's link at a newer copy (ADR binary). The Release gives every plugin one version, so
+  bagheera's stands for all three.
+- `⤓` and the version released, its patch only where not 0 (`⤓ 0.72`, `⤓ 0.72.1`), yellow, after
+  `⇡`, while Claude Code's clone of the marketplace holds a newer bagheera than it records as
+  installed for the project, which an update, `/bagheera:setup`'s among them, installs. The clone is
+  as fresh as Claude Code last refreshed it; the line reads its files and asks GitHub for nothing.
+  Where the clone or a file on the way isn't there or has another shape, `⤓` doesn't show.
 - The 5-hour and 7-day Usage figures show the latest any session of the person's got from Claude
   Code, kept in the plugin's data folder: of what Claude Code gives the session and what is kept,
   the highest percentage whose reset is still ahead, since use only grows until the limit resets;
