@@ -439,6 +439,11 @@ class Restart(unittest.TestCase):
         self.assertEqual(statusline.restart(data, "old", dir), "0.52")
         self.assertEqual(statusline.restart(data, "new", dir), "")
         self.assertEqual(statusline.restart(data, "unknown", dir), "")
+        # A patch Release shows its patch, as the 0 of a minor one doesn't.
+        write(os.path.join(os.environ["CLAUDE_CONFIG_DIR"], "plugins", "installed_plugins.json"),
+              json.dumps({"plugins": {names.PLUGIN_ID: [
+                  {"scope": "project", "projectPath": dir, "version": "0.52.2"}]}}))
+        self.assertEqual(statusline.restart(data, "new", dir), "0.52.2")
         colored = default().render(usage(MODEL), "main", 120, statusline.Marks(attention=1, restart="0.52"))
         self.assertTrue(plain(colored).endswith("⚑ 1 · ⇡ 0.52 · Opus 5.5 high"), plain(colored))
         self.assertIn(YELLOW + "⇡ 0.52", colored)
@@ -474,6 +479,8 @@ class Update(unittest.TestCase):
                   {"scope": "project", "projectPath": dir, "version": "0.71.0"}]}}))
         self.assertEqual(statusline.update(dir), "")
         self.marketplace("0.72.1")
+        self.assertEqual(statusline.update(dir), "0.72.1")
+        self.marketplace("0.72.0")
         self.assertEqual(statusline.update(dir), "0.72")
         self.marketplace("0.71.0")
         self.assertEqual(statusline.update(dir), "")

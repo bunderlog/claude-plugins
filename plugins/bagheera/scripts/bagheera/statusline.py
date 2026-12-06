@@ -434,9 +434,14 @@ def _numbers(v: str) -> Optional[Tuple[int, ...]]:
         return None
 
 
+def _short(v: str) -> str:
+    """Version `v` without a patch of 0: "0.54" for "0.54.0", "0.54.2" as it is."""
+    return v[:-2] if v.endswith(".0") and v.count(".") == 2 else v
+
+
 def restart(data: str, session: str, root: str) -> str:
-    """The version installed for the repo at `root`, as "0.54", where it is newer than the one the
-    session `session` started on, which only a restart runs; "" otherwise."""
+    """The version installed for the repo at `root`, as `_short` gives it, where it is newer than
+    the one the session `session` started on, which only a restart runs; "" otherwise."""
     try:
         with open(os.path.join(data, SESSIONS, session), encoding="utf-8") as f:
             ran = f.read().strip()
@@ -446,18 +451,18 @@ def restart(data: str, session: str, root: str) -> str:
     running, newer = _numbers(ran), _numbers(there)
     if not (running and newer and newer > running):
         return ""
-    return ".".join(there.split(".")[:2])
+    return _short(there)
 
 
 def update(root: str) -> str:
-    """The version in Claude Code's clone of the marketplace, as "0.72", where it is newer than the
-    one Claude Code records as installed for the repo at `root`, which an update installs; ""
-    otherwise."""
+    """The version in Claude Code's clone of the marketplace, as `_short` gives it, where it is newer
+    than the one Claude Code records as installed for the repo at `root`, which an update installs;
+    "" otherwise."""
     out = version.released()
     there, newer = _numbers(version.installed(root)), _numbers(out)
     if not (there and newer and newer > there):
         return ""
-    return ".".join(out.split(".")[:2])
+    return _short(out)
 
 
 # The file of the plugin's data folder that keeps the latest 5-hour and 7-day limits any session
