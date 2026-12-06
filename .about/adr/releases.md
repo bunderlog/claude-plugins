@@ -1,6 +1,6 @@
 # A Release is made by `mise run release` and published by CI from its tag
 
-Date: 2026-11-21
+Date: 2026-12-06
 
 The marketplace installs its plugins from this repo's `main`, each from the folder
 `.claude-plugin/marketplace.json` names, and an installed copy updates only to a new version, so a
@@ -16,7 +16,10 @@ to every plugin's `plugin.json`, which must all carry the same one before, and a
 `main` must be the same here and on origin, and each workflow that runs on a push to `main` must
 have passed on the newest commit it ran on, every later commit being one it ignores by its
 `paths`; else the task stops and says what to wait for or fix, as a push to `main` is what users
-install. The task then pushes `main` and the tag together; the tag starts the Release workflow, which publishes the CHANGELOG section as
+install. The workflow that runs `hathi` is the exception: its run checks only the commits its push
+brings, so a later push's green run hid a commit an earlier one failed, and on 2026-12-06 a
+subject in uppercase reached 0.83.1 that way. The task runs `hathi check --range` on every commit
+since the last tag itself instead, whatever pushes brought them. The task then pushes `main` and the tag together; the tag starts the Release workflow, which publishes the CHANGELOG section as
 the GitHub Release. With nothing to build or download (ADR binary), a copy that updates before the
 workflow has run misses only the notes page.
 
