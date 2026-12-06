@@ -1,6 +1,6 @@
 # A Session review proposes, after each session, what it settled but nobody wrote down
 
-Date: 2026-11-28
+Date: 2026-12-06
 
 A session often settles a term or a decision that nobody records, and it is lost when the session
 closes. In every repo with bagheera on, its `SessionEnd` Hook runs the plugin's
@@ -68,10 +68,14 @@ waits until it is accepted or rejected: deferred, it comes back in the next sess
 then only accept or reject are offered. When the Before of an edit or a delete is no longer in its
 file, the Proposal is stale: it can be accepted only once fixed by hand, and rejecting it is
 recommended. A Proposal whose log and file disagree, accepted but not in its file, or in its file
-with no decision logged, is shown as a mismatch, and `doctor` counts it. Once each of its Proposals
-is accepted or rejected and in its file as decided, the file moves out of the repo into the plugin's
-data folder, the repo's `decided/` there, and is kept for good: what a review proposed, beside what
-was applied, is what a later measurement judges its quality by.
+with no decision logged, is shown as a mismatch, and `doctor` counts it. An accepted one seen in its
+file as decided, when it is logged or by a later session, is noted as applied, and from then on
+stands whatever its file holds: a later change that takes its text out, as settling the Inbox item
+it added does, is on purpose. Once each of its Proposals is accepted or rejected and in its file as
+decided, or noted as applied, the file moves out of the repo into the plugin's data folder, the
+repo's `decided/` there, when the last is logged or when a session next looks, and is kept for
+good: what a review proposed, beside what was applied, is what a later measurement judges its
+quality by.
 
 Nothing is shown in a headless session, such as a project's own `claude -p` in a Git hook: Claude
 Code sets `CLAUDE_CODE_ENTRYPOINT` to `sdk-cli` there, `cli` with the user, which both a
@@ -84,7 +88,10 @@ The log of decisions is `session-review.log` in the plugin's data folder: a line
 fields split by tabs: when, in UTC; the repo, its origin's URL without a user or password, or its
 root where it has none, so logs from two machines join; the review's id, the Proposal's id, its
 target, its kind; and `accepted`, `accepted-edited`, `rejected` or `deferred`. Every line parses the
-same way, so the share of Proposals accepted is counted without guessing. Each review's reply,
+same way, so the share of Proposals accepted is counted without guessing. `applied.log` beside it
+notes each accepted Proposal seen in its file as decided, a line each: when, the repo, the review's
+id and the Proposal's; it holds no decision, so the share is counted from the log alone. Each
+review's reply,
 process id and errors are files of its own id in the repo's folder beside the log, deleted a week
 after it ended; `decided/` is in that folder too.
 
@@ -179,6 +186,8 @@ reaches it fails, and is told as any other failure.
   through git.
 - A text match decides stale and mismatch: an accepted Proposal whose skill reworded it is a
   mismatch until its Applied is added.
+- An accepted Proposal whose text left its file before any session saw it there, applied and
+  removed between two sessions, stays a mismatch: nothing shows it was ever applied.
 - The decided files grow in the plugin's data folder with every review, and are lost with it.
 - A decision the conversation masked (a long id) can't be proposed exactly.
 - The budget is Claude Code's list price, notional on a subscription, where a review spends the
