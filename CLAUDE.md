@@ -21,6 +21,9 @@ and write each subject for users; the format is `.hathi.yml`'s, which the Git ho
 @.hathi.yml. A `feat` commit under `plugins/` names the feature's PRD in `.about/prd/` in its body,
 `PRD <feature>`, and a `fix` the PRD, ADR or Ticket it brings the code back to, so a Verification
 finds it; a feature without a PRD gets one first (PRD harness).
-A commit message's description starts in lowercase and ends without a period, a blank line comes before its body, and every line, the body's too, keeps within `.hathi.yml`'s `max-length`, 100 where it sets none.
+
+A commit message's description starts in lowercase and ends without a period, a blank
+line comes before its body, and every line, the body's too, keeps within `.hathi.yml`'s
+`max-length`, 100 where it sets none.
 
 See README.md for the settings, the doctor and development in full.
