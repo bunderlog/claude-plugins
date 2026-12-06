@@ -542,6 +542,53 @@ class Show(unittest.TestCase):
         )
 
 
+    # An accepted add seen in its file stays applied once a later change takes its text out on
+    # purpose, as settling an Inbox item does; one whose text never reached its file stays a
+    # mismatch (Ticket proposal-mismatch-after-item-removed).
+    def test_an_add_removed_after_it_was_applied_is_no_mismatch(self):
+        root, data = repo_with(self), testkit.tempdir(self)
+        inbox = os.path.join(root, names.INBOX)
+        added = "## No evals\n\n2026-10-07 · session review\n\nNothing measures the skills.\n"
+        write(inbox, added)
+        review.decide(root, data, "R1", "P1", review.ACCEPTED)
+        write(inbox, "")
+        self.assertNotIn("R1 P1", show(root, data, "s1"))
+        self.assertFalse(
+            any(it.mismatch for it in review.items(root, data)), "doctor would count it"
+        )
+
+        # Accepted before it was applied: seen in its file by a later session, then removed.
+        write(os.path.join(root, names.PROPOSALS, "R2.md"), PROPOSALS.replace("R1", "R2"))
+        self.assertIn("accepted, but its After", review.decide(root, data, "R2", "P1", review.ACCEPTED))
+        write(inbox, added)
+        show(root, data, "s2")
+        write(inbox, "")
+        self.assertNotIn("R2 P1", show(root, data, "s3"))
+
+        # Never in its file: still a mismatch.
+        write(os.path.join(root, names.PROPOSALS, "R3.md"), PROPOSALS.replace("R1", "R3"))
+        review.decide(root, data, "R3", "P1", review.ACCEPTED)
+        self.assertIn(
+            "mismatch: R3 P1, accepted, but its After is not in", show(root, data, "s4")
+        )
+
+    # A review whose last Proposal was applied after it was logged moves out of the repo once a
+    # session sees it applied, the removed one counted as in its file as decided.
+    def test_a_review_applied_after_its_decision_moves_out(self):
+        root, data = repo_with(self), testkit.tempdir(self)
+        inbox = os.path.join(root, names.INBOX)
+        review.decide(root, data, "R1", "P2", review.REJECTED)
+        review.decide(root, data, "R1", "P3", review.REJECTED)
+        review.decide(root, data, "R1", "P4", review.REJECTED)
+        review.decide(root, data, "R1", "P1", review.ACCEPTED)
+        file = os.path.join(root, names.PROPOSALS, "R1.md")
+        self.assertTrue(os.path.exists(file), "P1 is not applied yet")
+        write(inbox, "## No evals\n\n2026-10-07 · session review\n\nNothing measures the skills.\n")
+        show(root, data, "s1")
+        self.assertFalse(os.path.exists(file), "want R1.md moved once P1 is applied")
+        self.assertIn("No evals", read(os.path.join(review._folder(root, data), "decided"), "R1.md"))
+
+
 class Decide(unittest.TestCase):
     # A log written before it had fields is moved aside, so each line of the log parses.
     def test_moves_an_old_log_aside(self):

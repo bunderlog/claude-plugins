@@ -17,7 +17,7 @@ import threading
 import time
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
-from typing import Callable, Dict, List, Optional, Tuple, Union
+from typing import Callable, Dict, List, Optional, Set, Tuple, Union
 from urllib.parse import urlsplit, urlunsplit
 
 from bagheera import condense, names, settings
@@ -532,6 +532,50 @@ def _decisions(data: str, repo: str) -> Dict[str, Tuple[str, int]]:
     return got
 
 
+def _applied_file(data: str) -> str:
+    """The log of the accepted Proposals seen in their file as decided, in the plugin's data folder
+    `data`: a line each, its fields split by tabs: when (UTC), the repo, the review and the
+    Proposal. Once there, a Proposal whose text later leaves its file on purpose, as a settled Inbox
+    item does, is no longer a mismatch."""
+    return os.path.join(data, "session-review", "applied.log")
+
+
+_APPLIED_FIELDS = 4
+
+
+def _applied(data: str, repo: str) -> Set[str]:
+    """The accepted Proposals of the repo `repo` once seen in their file as decided, by review and
+    Proposal."""
+    got: Set[str] = set()
+    for line in _log_lines(_applied_file(data)):
+        field = line.split("\t")
+        if len(field) == _APPLIED_FIELDS and field[1] == repo:
+            got.add(field[2] + "/" + field[3])
+    return got
+
+
+def note_applied(data: str, repo: str, found: List[Item]) -> None:
+    """Adds each accepted Proposal of `found` now in its file as decided, in the repo `repo`, to the
+    log of those seen applied, where it isn't yet."""
+    known = _applied(data, repo)
+    new = [
+        it
+        for it in found
+        if _accepted(it.decision)
+        and not it.mismatch
+        and not it.problem
+        and it.review + "/" + it.id not in known
+    ]
+    if not new:
+        return
+    file = _applied_file(data)
+    os.makedirs(os.path.dirname(file), mode=0o700, exist_ok=True)
+    at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    fd = os.open(file, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+    with os.fdopen(fd, "a", encoding="utf-8") as f:
+        f.write("".join("\t".join([at, repo, it.review, it.id]) + "\n" for it in new))
+
+
 def items(root: str, data: str) -> List[Item]:
     """The Proposals in the repo at `root`, each with what the log says of it and how it stands
     with its file, in the order of their reviews."""
@@ -540,6 +584,7 @@ def items(root: str, data: str) -> List[Item]:
     if not files:
         return []
     logged = _decisions(data, repo(root))
+    applied = _applied(data, repo(root))
     out: List[Item] = []
     for file in files:
         try:
@@ -551,7 +596,7 @@ def items(root: str, data: str) -> List[Item]:
             decision, deferred = logged.get(p.review + "/" + p.id, ("", 0))
             it = Item(**asdict(p), decision=decision, deferred=deferred)
             if not p.problem:
-                _stands(it, _read(os.path.join(root, p.path)))
+                _stands(it, _read(os.path.join(root, p.path)), it.review + "/" + it.id in applied)
             out.append(it)
     return out
 
@@ -565,8 +610,12 @@ def _read(path: str) -> str:
         return ""
 
 
-def _stands(it: Item, target: str) -> None:
-    """Sets how the item `it` stands with the text `target` of its file."""
+def _stands(it: Item, target: str, applied_once: bool = False) -> None:
+    """Sets how the item `it` stands with the text `target` of its file. An accepted one seen in its
+    file as decided before, `applied_once`, stands whatever its file holds now: a later change took
+    its text out on purpose."""
+    if _accepted(it.decision) and applied_once:
+        return
 
     def has(block: str) -> bool:
         return _flat(block) in _flat(target)
@@ -639,6 +688,7 @@ def decide(root: str, data: str, review: str, id: str, decision: str) -> str:
     it.decision = decision
     it.mismatch = ""
     _stands(it, _read(os.path.join(root, it.path)))
+    note_applied(data, repo(root), [it])
     _tidy(root, data, review, all_items)
     if it.mismatch:
         return (
@@ -662,6 +712,17 @@ def _append_log(data: str, repo: str, p: Proposal, decision: str) -> None:
     fd = os.open(file, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
     with os.fdopen(fd, "a", encoding="utf-8") as f:
         f.write(line + "\n")
+
+
+def _tidy_all(root: str, data: str, all_items: List[Item]) -> None:
+    """Moves the file of each review in `all_items` that is decided and in its file as decided out
+    of the repo, as `_tidy` does: one whose last Proposal was applied after it was logged is moved
+    here, as nothing decides it again."""
+    for review in sorted({it.review for it in all_items}):
+        try:
+            _tidy(root, data, review, all_items)
+        except OSError:  # another session moved it first, or the folder can't be written
+            pass
 
 
 def _tidy(root: str, data: str, review: str, all_items: List[Item]) -> None:
@@ -690,7 +751,8 @@ def show(root: str, data: str, session: str, decide: str) -> List[str]:
     `decide` is the command that logs a decision. A headless session is told nothing, and showing
     consumes nothing: a Proposal waits until it is decided, those for the Inbox too (PRD
     bagheera). First come the reviews that failed or read only part of
-    their session since a session last looked, each told once."""
+    their session since a session last looked, each told once. It notes each accepted Proposal it
+    finds in its file as decided, and moves out the file of each review decided and applied."""
     if headless():
         return []
     ended = _ended(root, data)
@@ -701,7 +763,13 @@ def show(root: str, data: str, session: str, decide: str) -> List[str]:
     proposals: List[str] = []
     mismatches: List[str] = []
     keys: List[str] = []
-    for it in items(root, data):
+    found = items(root, data)
+    try:
+        note_applied(data, repo(root), found)
+    except OSError:
+        pass
+    _tidy_all(root, data, found)
+    for it in found:
         key = it.review + "/" + it.id
         if it.mismatch:
             key = "mismatch " + key
