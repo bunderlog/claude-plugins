@@ -2,6 +2,14 @@
 
 The marketplace's Releases, newest first.
 
+## 0.83.0 — 2026-12-06
+
+### bagheera
+
+#### Features
+
+- bagheera: the status line shows a version's patch where it isn't 0, as 0.82.2 (fb8fb14)
+
 ## 0.82.2 — 2026-12-06
 
 ### bagheera
