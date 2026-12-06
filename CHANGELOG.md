@@ -2,6 +2,14 @@
 
 The marketplace's Releases, newest first.
 
+## 0.82.2 — 2026-12-06
+
+### bagheera
+
+#### Fixes
+
+- bagheera: setup writes hathi's commit rules as a paragraph of their own, wrapped at 100 (09d0c01)
+
 ## 0.82.1 — 2026-12-06
 
 ### bagheera
