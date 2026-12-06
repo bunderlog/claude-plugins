@@ -242,7 +242,7 @@ def _items(root: str) -> List[_Item]:
                         _imports(_read(os.path.join(root, "CLAUDE.md")), fmt)))
     if has_hathi:
         out.append(_Item("the line of hathi's commit rules in CLAUDE.md",
-                        RULES.strip() in _read(os.path.join(root, "CLAUDE.md"))))
+                        _has_rules(_read(os.path.join(root, "CLAUDE.md")))))
         out.append(_Item(".hathi.yml listing conventional-commits' types",
                         _types_listed(_read(os.path.join(root, HATHI)))))
     hooks_ok = False
@@ -557,16 +557,22 @@ def _import(text: str, fmt: str) -> str:
 # The rules of hathi's format that .hathi.yml doesn't show, as Claude reads only what CLAUDE.md
 # imports: in the 30 days to 2026-12-05, 28 of conventional-commits' 35 failures on Claude's
 # commits broke one of them (PRD project-setup).
-RULES = ("A commit message's description starts in lowercase and ends without a period, a blank "
-         "line comes before its body, and every line, the body's too, keeps within `.hathi.yml`'s "
+RULES = ("A commit message's description starts in lowercase and ends without a period, a blank\n"
+         "line comes before its body, and every line, the body's too, keeps within `.hathi.yml`'s\n"
          "`max-length`, 100 where it sets none.\n")
 
 
+def _has_rules(text: str) -> bool:
+    """Whether CLAUDE.md's `text` has hathi's rules, wrapped anyhow: setup first wrote them on one
+    line, and a person may rewrap them."""
+    return " ".join(RULES.split()) in " ".join(text.split())
+
+
 def _with_rules(text: str) -> str:
-    """CLAUDE.md's `text` with the line of hathi's rules, unless it has one."""
-    if RULES.strip() in text:
+    """CLAUDE.md's `text` with the paragraph of hathi's rules, unless it has one."""
+    if _has_rules(text):
         return text
-    return text + ("" if text.endswith("\n") else "\n") + RULES
+    return text + ("" if text.endswith("\n") else "\n") + "\n" + RULES
 
 
 def _types_listed(text: str) -> bool:

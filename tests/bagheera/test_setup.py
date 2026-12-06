@@ -369,6 +369,18 @@ class Setup(unittest.TestCase):
         self.assertTrue(text.startswith("# CLAUDE.md\n\nRun make test.\n"))
         self.assertEqual(text.count("@.hathi.yml"), 1)
         self.assertEqual(text.count("starts in lowercase"), 1)
+        # The rules' paragraph stands apart in Markdown and wraps at 100, as the files around it.
+        self.assertIn("\n\nA commit message's description", text)
+        self.assertTrue(all(len(line) <= 100 for line in text.splitlines()))
+
+    # A CLAUDE.md with the rules on one line, as setup wrote them first, gets no second copy.
+    def test_claude_md_rules_on_one_line(self):
+        rules = ("A commit message's description starts in lowercase and ends without a period, "
+                 "a blank line comes before its body, and every line, the body's too, keeps within "
+                 "`.hathi.yml`'s `max-length`, 100 where it sets none.\n")
+        write(self.path("CLAUDE.md"), "# CLAUDE.md\n\n@.hathi.yml\n" + rules)
+        self.setup("--hathi")
+        self.assertEqual(read(self.path("CLAUDE.md")).count("starts in lowercase"), 1)
 
     # A project set up before the rules' line, which imports .hathi.yml in words of its own, gets
     # the rules' line and no second import.
