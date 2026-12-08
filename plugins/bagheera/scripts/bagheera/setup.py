@@ -236,11 +236,12 @@ def _items(root: str) -> List[_Item]:
              "statusLine or outputStyle in .claude/settings.json, where each person sets their "
              "own"),
     ]
-    fmt = _format_file(root, has_hathi)
+    hathi_format = has_hathi and not _format_off(_read(os.path.join(root, HATHI)))
+    fmt = _format_file(root, hathi_format)
     if fmt:
         out.append(_Item(f"the line importing {fmt} in CLAUDE.md",
                         _imports(_read(os.path.join(root, "CLAUDE.md")), fmt)))
-    if has_hathi:
+    if hathi_format:
         out.append(_Item("the line of hathi's commit rules in CLAUDE.md",
                         _has_rules(_read(os.path.join(root, "CLAUDE.md")))))
         out.append(_Item(".hathi.yml listing conventional-commits' types",
@@ -327,14 +328,17 @@ def run(root: str, add_hathi: Optional[bool]) -> Result:
     wanted = _settings(current, _indent(_read(os.path.join(root, names.PROJECT_SETTINGS))))
     if json.loads(wanted) != current:
         put(names.PROJECT_SETTINGS, wanted)
-    fmt = HATHI if hathi else _format_file(root, False)
+    # With conventional-commits off, the project keeps a commit format of its own, which neither
+    # .hathi.yml nor hathi's rules describe (PRD project-setup).
+    hathi_format = hathi and not (has_hathi and _format_off(_read(os.path.join(root, HATHI))))
+    fmt = HATHI if hathi_format else _format_file(root, False)
     if fmt:
         text = _import(now("CLAUDE.md"), fmt)
         put("CLAUDE.md", _with_rules(text) if fmt == HATHI else text)
     if hathi:
         if not has_hathi:
             put(HATHI, _hathi_config())
-        elif not _types_listed(_read(os.path.join(root, HATHI))):
+        elif hathi_format and not _types_listed(_read(os.path.join(root, HATHI))):
             put(HATHI, _add_types(_read(os.path.join(root, HATHI))))
         for hook in HOOKS:
             rel = os.path.join(where.folder, hook)
@@ -573,6 +577,11 @@ def _with_rules(text: str) -> str:
     if _has_rules(text):
         return text
     return text + ("" if text.endswith("\n") else "\n") + "\n" + RULES
+
+
+def _format_off(text: str) -> bool:
+    """Whether .hathi.yml's `text` turns conventional-commits off, as `false` does."""
+    return re.search(r"^conventional-commits:[ \t]*false[ \t]*(#.*)?$", text, re.M) is not None
 
 
 def _types_listed(text: str) -> bool:

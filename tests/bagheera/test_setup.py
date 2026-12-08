@@ -392,6 +392,24 @@ class Setup(unittest.TestCase):
         self.assertEqual(text.count("@.hathi.yml"), 1)
         self.assertEqual(text.count("starts in lowercase"), 1)
 
+    # A .hathi.yml that turns conventional-commits off leaves the project's own commit format:
+    # setup imports no .hathi.yml into CLAUDE.md, writes no hathi rules there and lists no types,
+    # a second run as well, and setup.missing names none of the three.
+    def test_format_off(self):
+        config = "# app's own format\nconventional-commits: false  # KAZ-1234: Area: text\n"
+        write(self.path(".hathi.yml"), config)
+        write(self.path("CLAUDE.md"), "# CLAUDE.md\n\nCommits: KAZ-1234: Area: text.\n")
+        write(self.path("README.md"), "# App\n")
+        for _ in range(2):
+            self.setup()
+            self.assertEqual(read(self.path(".hathi.yml")), config)
+            self.assertEqual(read(self.path("CLAUDE.md")),
+                             "# CLAUDE.md\n\nCommits: KAZ-1234: Area: text.\n")
+        self.assertEqual(setup.missing(self.dir), [
+            f"the ADR {setup.ADR} on how this repo is set up"])
+        for hook in HOOKS:
+            self.assertTrue(os.path.exists(self.path(os.path.join(".githooks", hook))))
+
     # A second run changes no file, makes no commit, and git's config differs only in the
     # core.hooksPath that turns the Git hooks on.
     def test_second_run(self):

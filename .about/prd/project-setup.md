@@ -41,6 +41,11 @@ commit-checks-to-hathi; and `hathi doctor` reports no problem in each that has `
     2026-12-05, 28 of `conventional-commits`' 35 failures on Claude's commits broke one of them.
   - Where it has `hathi`, `.hathi.yml` listing `conventional-commits`' types in full, so Claude
     reads the format from it; every other Check at `hathi`'s defaults, on.
+  - Where `.hathi.yml` turns `conventional-commits` off (`conventional-commits: false`), the
+    project keeps a commit format of its own, which neither `.hathi.yml` nor `hathi`'s rules
+    describe: no import of `.hathi.yml`, no line of the rules and no types, and `doctor` names none
+    of the three. `hathi` can't turn a Check off and list its settings at once, and setup stopped
+    there asking for types by hand, in a repo (`app`) that commits `KAZ-1234: Area: text`.
   - Git hooks in a folder the project commits: `.githooks/` by default, or the husky or lefthook
     setup the project already has, which then runs them. With `hathi`, `commit-msg`,
     `pre-commit` and `pre-push` each run `hathi check <hook>`: a new Git hook as `hathi hooks
@@ -101,6 +106,9 @@ commit-checks-to-hathi; and `hathi doctor` reports no problem in each that has `
   project's own text and its import of `.hathi.yml` in its own words, which it leaves.
   → test: tests/bagheera/test_setup.py "Setup.test_claude_md"
   → test: tests/bagheera/test_setup.py "Setup.test_claude_md_set_up_before"
+- In a repo whose `.hathi.yml` sets `conventional-commits: false`, setup runs, leaves `.hathi.yml`
+  and `CLAUDE.md` as they were, a second run too, and `doctor` names no commit-format item.
+  → test: tests/bagheera/test_setup.py "Setup.test_format_off"
 - In a fresh clone of a set-up project with `hathi`, after the README's command, a commit with the
   message `wip` and a commit that adds a made-up AWS access key ID (`AKIA` and 16 random
   characters from A–Z and 2–7, not a published example) are each refused, and `hathi doctor`
