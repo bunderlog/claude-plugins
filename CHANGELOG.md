@@ -2,6 +2,14 @@
 
 The marketplace's Releases, newest first.
 
+## 0.83.2 — 2026-12-08
+
+### bagheera
+
+#### Fixes
+
+- bagheera: setup and doctor leave a commit format of the project's own alone (c290565)
+
 ## 0.83.1 — 2026-12-06
 
 ### bagheera
