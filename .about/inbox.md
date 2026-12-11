@@ -207,6 +207,35 @@ In `hathi`'s repo Claude commits made-up tokens and bad subjects on purpose to t
 the 67 Git hooks' failures in the 30 days to 2026-12-05. Settled by leaving out a repo whose
 `.hathi.yml` is the Check's own, or by a note in the report.
 
+## ADRs that name the files carrying them
+2026-12-08 · user
+louie's `PostToolUse` Hook names the ADRs and PRDs that concern a file (PRD index), and the
+Assessment counts an ADR read in time, both by finding the file's path in the ADR's text
+(`assess.py` `_names`: a path ending with the file's or its folder's). A moved folder or a bare
+file name breaks the link with nothing to say so. From a review of `larrynovsky/larry-health-os`,
+whose claims declare their carriers (`⟨carriers: path::symbol⟩`) and fail when one is missing: an
+ADR could hold a line `Carriers: <path>, …`, which louie's index, the Assessment and the verifier
+read (the verifier now picks every ADR whose subject the change touches by itself), and which
+`hathi` checks (its Inbox: a Check that an ADR's carriers exist and that a commit touching one
+names the ADR). Open: the line's form; whether it replaces paths in the text or adds to them;
+whether `tidy` writes it into ADRs that exist. Settled by a change to ADR adr-format and PRD index.
+
+## Retro checks whether a fix it applied held
+2026-12-08 · user
+Retro applies the fixes the user picks and keeps nothing of them, so nothing tells whether a stall
+it fixed came back, or whether a written line ever mattered. From a review of
+`larrynovsky/larry-health-os` (`lessons.yaml`: a lesson is `adopted`, then `confirmed` when the
+next work on its subject went without the same cause, or `failed` when it recurred): Retro, when
+it applies a fix, records in bagheera's data folder the date, the file changed and the stall's
+mark, names only, as `condense` sorts failures (`exit · make`, `check · bagheera:env-file`,
+`permission · Bash(docker …)`). The Assessment then counts the mark after the fix against how
+often the same work ran: held (ran N times, failed 0), failed (it recurred), or no data (the work
+didn't run again), which is not a hold. The next Retro starts with them: a failed fix is its first
+finding; a written line that held may become a Check (Retro's order: enforced, configured,
+written); one never needed is cut, since a fix costs too. It counts one machine, as the
+Assessment does. Open: the mark's grain (too fine never recurs, too coarse always does); how long
+a fix is watched. Settled by PRD criteria for Retro and the Assessment.
+
 ## Process steps in the principles Guideline
 
 2026-12-11 · claude.dev/blog/unhobbling-agent-harnesses (2026-12-08)
