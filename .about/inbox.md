@@ -206,3 +206,46 @@ rule.
 In `hathi`'s repo Claude commits made-up tokens and bad subjects on purpose to try a Check: 19 of
 the 67 Git hooks' failures in the 30 days to 2026-12-05. Settled by leaving out a repo whose
 `.hathi.yml` is the Check's own, or by a note in the report.
+
+## Process steps in the principles Guideline
+
+2026-12-11 · claude.dev/blog/unhobbling-agent-harnesses (2026-12-08)
+
+The post finds that fixed process guidance adds cost without better results on Opus 5 and later:
+give the goal, the reason and the criteria for done, and prescribe steps only where their order or
+completeness matters; a rule kept says when it applies and why. `principles.md`'s numbered
+sections prescribe steps (frame the problem first, mark each assumption validated, assumed or
+unknown), and some of its rules give no why. Settled by an eval run (ADR evals) with and without
+each section on the default model, keeping what scores higher or costs less (ADR measurement).
+
+## The plan stage as an agent of its own
+
+2026-12-11 · claude.dev/blog/unhobbling-agent-harnesses (2026-12-08)
+
+The post calls fixed sub-agent roles and mandatory delegation anti-patterns: Claude now plans and
+delegates unprompted, and a split by role repeats work. louie's Workflows run fixed roles
+(planner, implementer, reviewer, verifier). The verifier and reviewer check finished work once a
+round, as the post recommends; the planner before the implementer may be a role the implementer
+no longer needs. Settled by comparing `/louie:implement` with and without the planner stage on the
+same Tickets: the Verification's findings, tokens and minutes.
+
+## Stack Guidelines against Opus 5.5
+
+2026-12-11 · claude.dev/blog/unhobbling-agent-harnesses (2026-12-08)
+
+The post: Claude Code cut over 80% of its system prompt for Opus 5 and Fable 5 with no loss on
+coding evals, and outdated rules should go. louie's Guidelines hold about 6,500 words; ADR
+stack-guidelines keeps only rules that change what Claude writes, last measured on earlier models.
+Settled by rerunning each Guideline's eval cases on the current default model and cutting the
+rules that score the same without louie; `/doctor prompt-audit` over the skills, the Guidelines
+and CLAUDE.md may name candidates first.
+
+## Time, budget and a problem report for unattended Workflow agents
+
+2026-12-11 · claude.dev/blog/unhobbling-agent-harnesses (2026-12-08)
+
+The post: an agent shown the real elapsed time and token limits paces itself better, and an
+unattended run needs a tool to report a problem with its task or environment (a missing file, a bad
+credential, a silent tool failure). Whether louie's Workflow agents get either is unchecked.
+Settled by reading `implement.js` and `merge.js` for what each agent is told, and, if neither is,
+a PRD criterion for the implement PRD.
