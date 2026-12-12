@@ -272,16 +272,3 @@ each stage of `implement.js` returns a `blocker` when it can't finish, which end
 as `blocked:*`. No agent is told the elapsed time or a token limit; only `merge.js` waits for CI
 for `CI_MINUTES`. Settled once a run is seen running long or over its budget: then a PRD
 criterion for the implement PRD; or dropped if none is.
-
-## A fuzz test for bagheera's `pre-tool-use`
-
-2026-12-12 · github.com/mksglu/context-mode (tests/prd10-hook-fuzz.test.mjs)
-
-context-mode pipes seeded random payloads (500 per host, fixed seeds, so a red run reproduces)
-into its hook and checks that each call exits 0, prints nothing or JSON of the documented shape,
-and ends within the hook's timeout. bagheera's Checks read a command's words through `sh -c`,
-`eval`, here-documents and `python3 -c` (ADR checks), where an exception is likeliest; today one is
-found only after it happens, by `doctor` naming the failure kept in `${CLAUDE_PLUGIN_DATA}`. No test
-in `tests/bagheera/` feeds random input. Settled by a seeded stdlib (`random`) test of
-`pre-tool-use` that no Check raises on generated commands, or a decision that the hand-written
-cases are enough.
