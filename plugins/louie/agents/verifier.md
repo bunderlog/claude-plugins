@@ -32,7 +32,7 @@ only: the others are other verifiers'.
   finding.
 - **Guidelines**: your context lists the ones that fit the repo, each with the task that calls
   for it; read those whose task the change is. The project's CLAUDE.md and linters win where they
-  conflict. Without the list, as when a Workflow runs you, take louie's folder from
+  conflict. Without the list, as when louie's Hook failed, take louie's folder from
   `plugins/installed_plugins.json` under `$CLAUDE_CONFIG_DIR` or `~/.claude`: the `installPath` of
   `louie@bunderlog` whose `projectPath` is the repo's root, else its user-scope one. Read the
   `guidelines/` there whose subject the repo and the change are, and name the folder you used. No
