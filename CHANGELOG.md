@@ -2,6 +2,20 @@
 
 The marketplace's Releases, newest first.
 
+## 0.83.4 — 2026-12-12
+
+### bagheera
+
+#### Fixes
+
+- bagheera: no-secrets-in-context lets rg -o through when it prints only an Env file's names (755af37)
+
+### louie
+
+#### Fixes
+
+- louie: the verifier no longer expects a Workflow to leave it without the Guidelines list (60084f4)
+
 ## 0.83.3 — 2026-12-12
 
 ### bagheera
