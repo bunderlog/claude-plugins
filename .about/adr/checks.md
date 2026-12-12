@@ -1,6 +1,6 @@
 # Each Check a Hook runs is always on
 
-Date: 2026-12-05
+Date: 2026-12-12
 
 The Checks a Hook runs, `no-git-hook-bypass`, `no-secrets-in-context` and `no-hidden-characters`,
 are bagheera's (ADR plugin), and always on, outside a repo too: they guard against accidents where
@@ -27,7 +27,9 @@ that session (ADR binary). A Check that raises lets the call run too, and `pre-t
 last such failure in `${CLAUDE_PLUGIN_DATA}`, its Check, tool and place in the plugin's code but no
 word of the call or the error's message, which may carry a Secret; `doctor` names it as a problem
 while the version that failed runs (ADR doctor), since the Hook's stderr is dropped and nothing else
-would.
+would. That record shows a failure only after a call went through unchecked, so a seeded fuzz test
+(`tests/bagheera/checks/test_fuzz.py`) runs every Check on commands built from shell syntax as Bash,
+Write and Edit, and fails on any exception, naming the seed and the command, before a Release.
 
 `no-git-hook-bypass` lets `git config core.hooksPath` through only where it turns a project's own
 Git hooks on: the clone's local config, set to `.githooks` or `.husky/_`, the folders a set-up
