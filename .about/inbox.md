@@ -278,3 +278,27 @@ unattended run needs a tool to report a problem with its task or environment (a 
 credential, a silent tool failure). Whether louie's Workflow agents get either is unchecked.
 Settled by reading `implement.js` and `merge.js` for what each agent is told, and, if neither is,
 a PRD criterion for the implement PRD.
+
+## A fuzz test for bagheera's `pre-tool-use`
+
+2026-12-12 · github.com/mksglu/context-mode (tests/prd10-hook-fuzz.test.mjs)
+
+context-mode pipes seeded random payloads (500 per host, fixed seeds, so a red run reproduces)
+into its hook and checks that each call exits 0, prints nothing or JSON of the documented shape,
+and ends within the hook's timeout. bagheera's Checks read a command's words through `sh -c`,
+`eval`, here-documents and `python3 -c` (ADR checks), where an exception is likeliest; today one is
+found only after it happens, by `doctor` naming the failure kept in `${CLAUDE_PLUGIN_DATA}`. No test
+in `tests/bagheera/` feeds random input. Settled by a seeded stdlib (`random`) test of
+`pre-tool-use` that no Check raises on generated commands, or a decision that the hand-written
+cases are enough.
+
+## The plugins' fixed cost at session start
+
+2026-12-12 · github.com/mksglu/context-mode (bench/RESULTS.md)
+
+context-mode publishes the fixed prompt cost it adds to every session, about 2,000 tokens. What
+baloo, louie and bagheera add at session start (the index, the Guidelines' rules and list, pending
+Proposals) is not measured: in one session on 2026-12-12 it was about 7 KB, some 1,800 tokens. The
+Assessment counts Usage and Cache figures but not this one (ADR measurement). Settled by adding the
+session-start bytes each plugin adds to the Assessment, or by deciding it isn't worth counting;
+the figure also serves the item on stack Guidelines against Opus 5.5.
