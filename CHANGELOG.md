@@ -2,6 +2,15 @@
 
 The marketplace's Releases, newest first.
 
+## 0.83.3 — 2026-12-12
+
+### bagheera
+
+#### Fixes
+
+- bagheera: the Assessment counts no Git hook failure in hathi's own repo (4f44ed4)
+- bagheera: no-secrets-in-context checks a command whose path holds a NUL (f57fd9e)
+
 ## 0.83.2 — 2026-12-08
 
 ### bagheera
