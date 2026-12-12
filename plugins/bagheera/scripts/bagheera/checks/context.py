@@ -724,7 +724,7 @@ def _names_only(p: Program) -> bool:
         m = _SED_MASK.fullmatch(re.sub(r"\\([(){}])", r"\1", find))
         kept = put.replace("\\1", "") if m and (m[1] or m[2]) else put
         return bool(m) and "&" not in kept and "\\" not in kept
-    if p.name == "grep":
+    if p.name in ("grep", "rg"):
         # The pattern is the first word but a flag, where no -e or -f gives it: the rest are files.
         words = [a for a in p.args if not a.startswith("-")]
         return (
