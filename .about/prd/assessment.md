@@ -56,7 +56,9 @@ figures in it, so that decision can be about a part of any of them.
     every failure of that kind before it; or nothing (ADR measurement). A pass with a flag that
     skips the Git hooks can't follow, as `no-git-hook-bypass` denies it and counts that denial. A
     `hathi check` run by hand is no Git hook's failure. The commits and pushes of the agents of a
-    Workflow the session ran count as the session's, each agent's in its own order;
+    Workflow the session ran count as the session's, each agent's in its own order. None counts
+    in `hathi`'s own repo, where Claude fails a Check on purpose to try it: 19 of the 67 failures
+    in the 30 days to 2026-12-05;
   - each Guideline in the context: given by louie's Hook, whose added context names it (`The
     <name> Guideline applies to …`) unless Claude Code cut that context to a preview, or a Read
     of its file in louie's `guidelines/`; session start's index and the rules of `principles` it
@@ -159,10 +161,12 @@ figures in it, so that decision can be about a part of any of them.
 - A session's `git commit` printing `conventional-commits: …; run: hathi explain
   conventional-commits`, then a commit that passed, counts one failure of `conventional-commits`,
   fixed; one with no commit after it counts one failure, nothing; a failed commit followed only by
-  a push that passed counts nothing; a `hathi check commit-msg` run in Bash counts no failure.
+  a push that passed counts nothing; a `hathi check commit-msg` run in Bash counts no failure; a
+  failed commit in a repo whose origin is `bunderlog/hathi` counts nothing.
   → test: tests/bagheera/test_assess.py
   "test_a_git_hooks_failure_fixed_nothing_and_hathi_check_by_hand",
-  "test_a_workflow_agents_failures_count_in_its_own_order"
+  "test_a_workflow_agents_failures_count_in_its_own_order",
+  "test_no_git_hooks_failure_in_hathis_own_repo"
 - Of two sessions each editing a `.ts` file, one where louie's Hook gave `typescript` after a Read
   before that edit and one with no Read before it, the report counts `typescript` "1 of 2"; a
   session where the Hook gave `debugging` counts it in one session; session start's index alone

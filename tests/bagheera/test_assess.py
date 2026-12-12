@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import subprocess
 import unittest
 from datetime import datetime, timezone
 
@@ -361,6 +362,16 @@ class Assess(unittest.TestCase):
                       report)
         self.assertIn("  conventional-commits: 2 (0): fixed 1, nothing 1", report)
         self.assertNotIn("no-ai-coauthor", report)
+
+    # In hathi's own repo Claude fails a Check on purpose to try it, so no failure there counts.
+    def test_no_git_hooks_failure_in_hathis_own_repo(self):
+        failed = (call("c1", "Bash", {"command": "git commit -m 'Add x'"}),
+                  result("c1", hathi("conventional-commits"), error=True))
+        self.session("s1", *failed)
+        subprocess.run(["git", "-C", self.root, "remote", "add", "origin",
+                        "git@github.com:bunderlog/hathi.git"], check=True)
+        self.session("s2", *failed)
+        self.assertIn("  conventional-commits: 1 (0): fixed 0, nothing 1", self.report())
 
     def test_a_failed_push_is_fixed_by_a_later_push_only(self):
         self.session(

@@ -405,7 +405,9 @@ def _tally(rs: List[Dict[str, Any]], marks: Dict[str, str]) -> _Window:
         for figure in ADDED:
             if figure in r:
                 w.covered[figure] = w.covered.get(figure, 0) + 1
-        for h in r.get("hathi", []):
+        # In hathi's own repo a Check's failure is mostly Claude trying it on purpose, so none
+        # counts there (PRD assessment).
+        for h in [] if _hathis_own(r.get("repo", "")) else r.get("hathi", []):
             _add(w.hathi, h.get("check", "?"), "all", h.get("followed", "?"))
         # A Guideline's sessions in the context, and of those editing a file of its kind, the
         # sessions it came before the first such edit in: only where louie was on, as no Hook of
@@ -425,6 +427,12 @@ def _tally(rs: List[Dict[str, Any]], marks: Dict[str, str]) -> _Window:
             if run.get("agents"):
                 _charge(w, name, run["agents"])
     return w
+
+
+def _hathis_own(repo: str) -> bool:
+    """Whether the log's name `repo` of a repo is hathi's own, cloned over SSH or HTTPS."""
+    name = repo[: -len(".git")] if repo.endswith(".git") else repo
+    return name.endswith(("/" + names.HATHI_REPO, ":" + names.HATHI_REPO))
 
 
 def _charge(w: _Window, name: str, agents: List[Dict[str, Any]]) -> None:
