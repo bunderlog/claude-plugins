@@ -71,7 +71,8 @@ Claude and a redundant one costs context for nothing.
 - `principles`, `design`, `debugging`, `ci` and `writing-for-agents`: rules for any project, some
   already with cases (`evals/principles`, `evals/design`).
 - `python.md`, measured by its own PRD (PRD python).
-- New stacks (`react`, `rust`, `sql`), which wait in the Inbox.
+- New stacks: `sql` is Ticket sql-guideline; `react` and `rust` get one once a project in that
+  stack takes up the plugins.
 - How and when a Guideline reaches Claude: its signals, the index and the 10,000-character limit
   stay as ADR guidelines has them.
 - Vue 3.6 and Vapor mode, still a release candidate on 2026-11-22.
