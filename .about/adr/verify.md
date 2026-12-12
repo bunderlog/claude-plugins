@@ -1,6 +1,6 @@
 # A Verification is louie's verifier, one per source, run by the `verify` Workflow when asked
 
-Date: 2026-12-05
+Date: 2026-12-12
 
 A change can depart from what the project agreed (an ADR, a glossary term, a Guideline's rule, an
 Ticket's or PRD's acceptance criteria) without breaking a test, and the session that wrote it is the
@@ -51,10 +51,10 @@ from one project anyway.
 Session start's context doesn't reach a subagent, so the plugin adds a `SubagentStart` Hook for
 the agent alone (`^louie:verifier$`): the plugin's `subagent-start` gives it the Guidelines index
 session start prints, with a line too for each that fits but a Hook gives, since no such Hook
-reaches the agent. A Workflow's agents start with no `SubagentStart` (seen 2026-11-10), so
-there the verifier takes louie's folder from Claude Code's `plugins/installed_plugins.json` and
-reads the Guidelines that fit itself. Where `python3` is missing or the plugin fails, the agent
-starts without the index and does the same.
+reaches the agent. A Workflow's verifier gets it too: 108 of the 112 from 2026-11-13 to
+2026-12-12 did, the other 4 in one run on Claude Code 2.1.311. Where `python3` is missing or the
+plugin fails, the agent starts without the index, takes louie's folder from Claude Code's
+`plugins/installed_plugins.json` and reads the Guidelines that fit itself.
 
 ## Considered options
 
