@@ -182,6 +182,9 @@ class NoSecretsInContext(unittest.TestCase):
             "python3 -c 'print(open(\"README.md\").read())'",
             "python3 - <<'EOF'\nprint(open('README.md').read())\nEOF",
             "python3 - <<'EOF'\nprint(re.sub('[t-\\\\]', '', s))\nEOF",
+            # No file's path holds a NUL, which Python's glob raises on.
+            "cat <\x00/[",
+            "grep '\x00' -er",
             "cat > a.py <<'EOF'\nprint(open('.env').read())\nEOF",
             # Code that writes an Env file, as a test's setup does, shows nothing of it.
             "python3 - <<'EOF'\nwith open('.env', 'w') as f:\n    f.write('PORT=1')\nEOF",

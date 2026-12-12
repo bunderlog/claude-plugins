@@ -256,9 +256,10 @@ def _secret_file(path: str, dir: str) -> str:
     absolute = os.path.isabs(p)
     try:
         matched = glob.glob(p if absolute else os.path.join(glob.escape(dir), p))
-    except re.error:
+    except (re.error, ValueError):
         # A range glob can't read, `[t-\]` in a script's regex, matches no file, as in the shell;
-        # raising would skip the Check for the whole call.
+        # so does a path holding a NUL, which the OS refuses; raising would skip the Check for the
+        # whole call.
         matched = []
     for m in sorted(matched):
         shown = m if absolute else os.path.relpath(m, dir)
@@ -608,6 +609,9 @@ def _searched_env_file(p: Program, dir: str) -> str:
         return not any(fnmatch(name, g) for g in globs["exclude"])
 
     for root in named or ["."]:
+        # No folder's path holds a NUL, which os.walk raises on rather than walking nothing.
+        if "\0" in root:
+            continue
         top = os.path.join(dir, os.path.expanduser(root))
         walked = 0
         for here, folders, files in os.walk(top):
