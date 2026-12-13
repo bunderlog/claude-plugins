@@ -2,6 +2,14 @@
 
 The marketplace's Releases, newest first.
 
+## 0.83.5 — 2026-12-13
+
+### bagheera
+
+#### Fixes
+
+- bagheera: the Status line's context turns yellow at 150K tokens and red at 200K (16adc08)
+
 ## 0.83.4 — 2026-12-12
 
 ### bagheera
