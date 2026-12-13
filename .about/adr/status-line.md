@@ -1,6 +1,6 @@
 # The Status line is the plugin's, set by each person in their own settings
 
-Date: 2026-11-28
+Date: 2026-12-13
 
 The plugin ships a Status line: the project's folder and the branch on the left, with `±5` for the
 entries `git status` lists and `↑2` for the commits not pushed (PRD status-line); the context,
@@ -25,9 +25,11 @@ is the last part of the path Claude Code runs in (`workspace.project_dir`, else 
 of the folder a command moved to, so a terminal shows which project, or which worktree of one, a
 session works in. The plugin draws it, `run.py status-line`, from what Claude Code gives a status
 line command on stdin; a line too narrow drops the details, then the model, then cuts the folder's
-name short, then drops the figures, and keeps `±`, `↑`, `⧗`, `⚑`, `⇡` and `⤓`. Each Usage figure turns
-yellow and red at percentages, by default the context at 15 and 20, the 5-hour at 70 and 85, the
-7-day at 80 and 95.
+name short, then drops the figures, and keeps `±`, `↑`, `⧗`, `⚑`, `⇡` and `⤓`. The context turns
+yellow at 150K tokens and red at 200K, whatever its window: the 15% and 20% it once turned at are
+150K and 200K of a 1M window but 60K and 80K of a 400K one, while the tokens are what each message
+costs. The 5-hour and 7-day limits turn yellow and red at percentages, by default at 70
+and 85, and at 80 and 95.
 
 The Cache figure reads Claude Code's `prompt_cache`: the minutes until the cache goes cold, rounded
 up, or `cold`, turning yellow below 40% of its lifetime left, 5 minutes or an hour, red below 20%
