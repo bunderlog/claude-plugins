@@ -137,8 +137,8 @@ waiting without the line.
   → test: tests/bagheera/test_statusline.py "Marks.test_marks"
 - In a line too narrow for all of it, the details go first, then the model, and the part stays; with
   nothing over a threshold and nothing waiting, every part of the line is grey but the folder and
-  the branch (PRD status-line); a context of 22% shows its icon and number in red, and its tokens
-  grey.
+  the branch (PRD status-line); a context of 200K tokens shows its icon and number in red, and
+  one of 150K in yellow, whatever their window's percentage, and its tokens grey.
   → test: tests/bagheera/test_statusline.py "Render.test_narrow"
   → test: tests/bagheera/test_statusline.py "Render.test_context_colors"
   → test: tests/bagheera/test_statusline.py "Marks.test_all_grey"
