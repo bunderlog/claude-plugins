@@ -23,8 +23,9 @@ BARS = ["context", "5h", "7d", "cache"]
 
 @dataclass
 class Thresholds:
-    """The percentages at which a part turns yellow and red: for a Usage part, of what is used,
-    from them up; for the cache's, of its lifetime left, below them."""
+    """Where a part turns yellow and red: for the context, the tokens it holds, from them up; for a
+    limit, the percentage used, from it up; for the cache, the percentage of its lifetime left,
+    below it."""
 
     yellow: int
     red: int
@@ -199,13 +200,15 @@ def _round(x: float) -> int:
     return int(math.floor(x + 0.5)) if x >= 0 else -int(math.floor(-x + 0.5))
 
 
-def _used(name: str, percent: float, t: Thresholds) -> str:
-    """The icon of the Usage part `name` and its percentage, grey, then yellow and red from `t`."""
+def _used(name: str, percent: float, t: Thresholds, level: Optional[float] = None) -> str:
+    """The icon of the Usage part `name` and its percentage, grey, then yellow and red where
+    `level`, by default the percentage, reaches `t`."""
     pct = _round(min(100.0, max(0.0, percent)))
+    at = pct if level is None else level
     color = _GREY
-    if pct >= t.red:
+    if at >= t.red:
         color = _RED
-    elif pct >= t.yellow:
+    elif at >= t.yellow:
         color = _YELLOW
     return _paint(color, _ICONS[name] + " " + str(pct) + "%")
 
@@ -314,7 +317,9 @@ class Layout:
                     continue
                 # Before the first reply the context window has no percentage: it shows 0.
                 used = c.used_percentage if c.used_percentage is not None else 0.0
-                part = _used(name, used, t)
+                # Its color goes by its tokens, not its percentage: the same tokens cost the same
+                # whatever the window, and a percentage of 1M would be 2.5 times as many as of 400K.
+                part = _used(name, used, t, c.total_input_tokens)
                 # The tokens the percentage counts, in thousands; none before the first reply.
                 if details and c.total_input_tokens > 0:
                     part += " " + _grey(_thousands(c.total_input_tokens))
@@ -396,7 +401,7 @@ def default() -> Layout:
     return Layout(
         list(BARS),
         {
-            "context": Thresholds(15, 20),
+            "context": Thresholds(150_000, 200_000),
             "cache": Thresholds(40, 20),
             "5h": Thresholds(70, 85),
             "7d": Thresholds(80, 95),

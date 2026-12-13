@@ -118,15 +118,20 @@ class Render(unittest.TestCase):
         for percent, color in [(49, GREY), (50, YELLOW), (80, RED)]:
             self.assertTrue(statusline._used("context", percent, th).startswith(color), percent)
 
-    # The context is yellow from 15% and red from 20%, its tokens grey.
+    # The context is yellow from 150K tokens and red from 200K, whatever the window, so its
+    # percentage doesn't decide; its tokens grey.
     def test_context_colors(self):
-        for used, color in [("14.4", GREY), ("15", YELLOW), ("19.4", YELLOW), ("20", RED)]:
-            got = default().render(parse('{"context_window": {"used_percentage": ' + used + "}}"), "", 120)
-            self.assertIn(color + "▤ ", got, used)
+        for tokens, color in [(149999, GREY), (150000, YELLOW), (199999, YELLOW), (200000, RED)]:
+            for used in ("15", "37", "50"):
+                got = default().render(parse(
+                    '{"context_window": {"used_percentage": %s, "total_input_tokens": %d}}'
+                    % (used, tokens)), "", 120)
+                self.assertIn(color + "▤ " + used + "%", got, (used, tokens))
+        self.assertIn(GREY + "▤ 0%", default().render(parse('{"context_window": {}}'), "", 120))
         got = default().render(
-            parse('{"context_window": {"used_percentage": 22, "total_input_tokens": 120000}}'), "", 120
+            parse('{"context_window": {"used_percentage": 22, "total_input_tokens": 220000}}'), "", 120
         )
-        self.assertIn(RED + "▤ 22%\x1b[00m " + GREY + "120K", got)
+        self.assertIn(RED + "▤ 22%\x1b[00m " + GREY + "220K", got)
 
     # The 7-day limit shows the weekday it resets on, and drops it with the 5-hour reset time when
     # narrow.
