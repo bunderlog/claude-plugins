@@ -131,6 +131,10 @@ unknown), and some of its rules give no why. Settled by an eval run (ADR evals) 
 each section on the default model, keeping what scores higher or costs less (ADR measurement).
 `evals/principles/` has two cases, `why-comment` and `workflow-figures`, and none for the steps:
 they are to be written first, and run with the stack Guidelines' cases.
+On 2026-12-18, from a prompt audit, §1 and §2 state the outcome instead of the order ("a proposed
+solution names the user, the problem and the job to be done"; "name the assumptions the work
+rests on") and the opening line no longer biases toward caution, unmeasured; the eval still
+settles whether each section stays.
 
 ## The plan stage and the four verifiers as agents of their own
 
@@ -151,6 +155,35 @@ per source (ADR verify), each reading the diff and the repo afresh. The same com
 them: one verifier given every source against four, on the same Tickets, with the share of a
 run's tokens its Verification takes.
 
+2026-12-18: a harness audit (`/claude-api harness-audit` over `plugins/louie/workflows/`) points
+at ADR verify's own figures: its 2026-12-05 measurement had one verifier check every source at
+once, and Sonnet at medium found all five seeded departures, while the verifiers took about $28 of
+$57 over 21 runs. The four stay until the comparison above runs: they run in parallel, and ADR
+verify settled them.
+
+## Effort of the Workflows' other stages
+
+2026-12-18 · `/claude-api harness-audit` over `plugins/louie/workflows/`
+
+Only the verifier sets its effort (`verify.js`, medium, measured 2026-12-05). The planner, the
+implementer's stages and the reviewer run at the session's, unmeasured on Opus 5.5, whose levels
+don't map from Opus 5's: at medium it beats Opus 5 at high on coding and code review. The
+mechanical stages (prepare, discard, push, pull-request, ci, merge) may hold at low. Settled by a
+sweep per stage on the same Tickets: cost per Ticket done, the runs' verdicts and their reworks.
+`MAX_REWORK = 2` is unmeasured too, set to keep a run under the `Large workflow` warning: the same
+runs give how many end `failed:rework-budget` or `failed:not-converging`.
+
+## Workflow stages that may need no agent of their own
+
+2026-12-18 · `/claude-api harness-audit` over `plugins/louie/workflows/`
+
+Prepare, discard, push, pull-request, ci and merge each start a `louie:implementer`, up to 6 of a
+Ticket's 22 agents, for work its inputs fully decide; and each rework starts a new implementer,
+which reads the code afresh, instead of continuing the one that built it. Settled by whether the
+Workflow runtime can run a command or an MCP call without an agent, or continue an agent: if it
+can, by comparing a run with them against one without, on the same Tickets; if not, dropped. The
+check after the push that the branch ends at the commit the Verification passed stays either way.
+
 ## Stack Guidelines against Opus 5.5
 
 2026-12-11 · claude.dev/blog/unhobbling-agent-harnesses (2026-12-08) · kept 2026-12-12
@@ -160,9 +193,12 @@ coding evals, and outdated rules should go. louie's Guidelines hold about 6,500 
 stack-guidelines keeps only rules that change what Claude writes, last measured on earlier models.
 Settled by rerunning each Guideline's eval cases on the current default model and cutting the
 rules that score the same without louie; `/doctor prompt-audit` over the skills, the Guidelines
-and CLAUDE.md may name candidates first. What baloo, louie and bagheera add at session start is
-the cost to set against them: about 7 KB, some 1,800 tokens, in one session on 2026-12-12 (as
-context-mode publishes its own, about 2,000 tokens).
+and CLAUDE.md may name candidates first. One ran on 2026-12-18 (as `/claude-api prompt-audit`:
+Claude can't run the built-in `/doctor`): no boosters, scratchpads or old model names; it named
+`debugging.md`'s nine techniques "roughly in order" and its "list 3–5" hypotheses as candidates
+for the eval, low confidence, left as they are. What baloo, louie and bagheera add at session
+start is the cost to set against them: about 7 KB, some 1,800 tokens, in one session on
+2026-12-12 (as context-mode publishes its own, about 2,000 tokens).
 One arm of the run may name the discipline a Guideline rests on instead of its rules (`debugging`
 on Agans' *Debugging*, `design` on Ousterhout's *A Philosophy of Software Design*, `ci` on Nygard's
 *Release It!*), as a model knows the books: kept where it scores as well for fewer words.
