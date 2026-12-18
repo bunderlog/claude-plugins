@@ -2,6 +2,12 @@
 
 The marketplace's Releases, newest first.
 
+## 0.83.6 — 2026-12-18
+
+### louie
+
+No feature changes or fixes.
+
 ## 0.83.5 — 2026-12-13
 
 ### bagheera
