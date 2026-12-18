@@ -1,6 +1,6 @@
 # Principles
 
-These bias toward caution over speed; scale them to the change (see the end).
+Scale them to the change (see the end).
 
 ## On every task
 
@@ -47,15 +47,15 @@ For a trivial change (a typo, a comment, an obvious one-liner), skip the ceremon
 
 ## 1. Frame the problem before the solution
 
-- State the user, the problem and the job to be done before proposing a solution; tell the
-  symptom ("the button is slow") from the problem ("users abandon checkout").
+- A proposed solution names the user, the problem and the job to be done; tell the symptom
+  ("the button is slow") from the problem ("users abandon checkout").
 - Look for prior art in the codebase before designing something new.
 
 **Test:** someone who didn't write it can restate who this helps and what changes for them.
 
 ## 2. Surface assumptions
 
-- List assumptions before coding; mark each _validated_, _assumed_ or _unknown_.
+- Name the assumptions the work rests on, each _validated_, _assumed_ or _unknown_.
 - Validate against the source that owns the fact (the official docs, the code, the spec), not
   someone's account of it.
 - Say "none", "all" or a number only from a count that covered everything; otherwise say what
