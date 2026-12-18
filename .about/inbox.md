@@ -132,7 +132,7 @@ each section on the default model, keeping what scores higher or costs less (ADR
 `evals/principles/` has two cases, `why-comment` and `workflow-figures`, and none for the steps:
 they are to be written first, and run with the stack Guidelines' cases.
 
-## The plan stage as an agent of its own
+## The plan stage and the four verifiers as agents of their own
 
 2026-12-11 · claude.dev/blog/unhobbling-agent-harnesses (2026-12-08) · kept 2026-12-12
 
@@ -142,6 +142,14 @@ delegates unprompted, and a split by role repeats work. louie's Workflows run fi
 round, as the post recommends; the planner before the implementer may be a role the implementer
 no longer needs. Settled by comparing `/louie:implement` with and without the planner stage on the
 same Tickets: the Verification's findings, tokens and minutes.
+
+2026-12-18: anthropic.com/institute/scaling-agents (2026-12-15) finds a team's cost front-loaded
+in a setup period (reading the task, splitting the work) that more agents barely shorten, and
+agents in a team overcautious, applying instructions more broadly than meant; about a third of
+its agents' output tokens go to checks. Each round of `/louie:implement` runs four verifiers, one
+per source (ADR verify), each reading the diff and the repo afresh. The same comparison settles
+them: one verifier given every source against four, on the same Tickets, with the share of a
+run's tokens its Verification takes.
 
 ## Stack Guidelines against Opus 5.5
 
@@ -169,3 +177,68 @@ each stage of `implement.js` returns a `blocker` when it can't finish, which end
 as `blocked:*`. No agent is told the elapsed time or a token limit; only `merge.js` waits for CI
 for `CI_MINUTES`. Settled once a run is seen running long or over its budget: then a PRD
 criterion for the implement PRD; or dropped if none is.
+
+## What bunderlog gives in cloud sessions and Project threads
+
+2026-12-18 · claude.dev/blog/rethinking-claude-code-best-practices (2026-12-16)
+
+The post: `~/.claude/settings.json` doesn't reach a cloud session, and a Project thread reads no
+`.claude/settings.json`, so neither deny rules nor Hooks apply there; CLAUDE.md and CI do. Then a
+cloud session runs without bagheera (installed for the person) and without the deny rules of PRD
+deny, and a thread without louie's Guidelines, which only its Hooks give (ADR guidelines), and
+without any Check. The post keeps one plain sentence in CLAUDE.md for each rule a Hook or a deny
+rule enforces, as threads and auto mode's classifier read it. Settled by a criterion in PRD
+harness or project-setup naming what holds in each, and whether the CLAUDE.md `/bagheera:setup`
+writes carries such sentences; checked first by one cloud session and one thread in this repo.
+
+## Deny rules for git commands that lose uncommitted work
+
+2026-12-18 · claude.dev/blog/rethinking-claude-code-best-practices (2026-12-16)
+
+The post tests each rule by "if Claude gets this wrong once, can you take it back?" and denies what
+fails it: `git reset --hard`, `git checkout -- *`, `git stash drop`, `git clean`, `git restore`,
+which discard uncommitted work that `/rewind` can't bring back. bagheera's deny rules (PRD deny)
+cover only Secrets' files, and no Check stops these. Auto mode's classifier blocks some by
+default, unasked, but not in other modes. Settled by deciding whether PRD deny takes Bash rules
+too, or this stays with auto mode; a Bash rule matches only the command's text (`git checkout .`
+passes `git checkout -- *`).
+
+## Edits to the Harness's own files
+
+2026-12-18 · claude.dev/blog/rethinking-claude-code-best-practices (2026-12-16)
+
+The post denies Claude edits to what checks its work: `.claude/hooks/**`, `.claude/settings*.json`,
+the check script, the acceptance tests. no-git-hook-bypass stops `--no-verify` and a changed
+`core.hooksPath`, but Claude can still edit `.githooks/**`, `.hathi.yml`, `.claude/settings.json`
+or the CI workflow, and a commit then passes checks it loosened itself. Settled by deciding
+whether project-setup's Setup adds `Edit(...)` deny rules for these, weighed against the friction
+in a repo like this one, where changing them is ordinary work; or by a run showing such an edit.
+
+## Retro from merged pull requests
+
+2026-12-18 · claude.dev/blog/rethinking-claude-code-best-practices (2026-12-16)
+
+The post's learning loop: every few weeks read the last 50 merged pull requests for a problem seen
+in at least two, and turn each into a test, a lint rule or a review rule. Retro reads only
+Transcripts (ADR transcripts); a pull request's review comments and fix-up commits show what the
+session didn't. Settled by a Retro on this repo's pull requests, through louie's `code-host` or
+`gh`, set against one from its Transcripts: kept if it finds a Stall the Transcripts don't.
+
+## louie's reviewer and a project's REVIEW.md
+
+2026-12-18 · claude.dev/blog/rethinking-claude-code-best-practices (2026-12-16)
+
+The post keeps a repo's review rules in `REVIEW.md`, which Claude Code's Code Review reads: what
+counts as important here, the parts that broke before, what to skip, at most five nits. louie's
+reviewer reads no such file, so a project's rules reach Claude Code's review but not louie's.
+Settled once a project with a `REVIEW.md` runs `/louie:implement`: the reviewer reads it, or the
+project's rules go to its CLAUDE.md.
+
+## This repo's CLAUDE.md describes its layout
+
+2026-12-18 · claude.dev/blog/rethinking-claude-code-best-practices (2026-12-16)
+
+The post removes descriptions of the code from CLAUDE.md, such as the folders, since Claude reads
+the code and they go stale; it keeps what the code doesn't show. The first paragraph of this
+repo's CLAUDE.md names each plugin's folders and parts. Settled by an eval or a few sessions
+without the paragraph: kept only what a session got wrong without it.
